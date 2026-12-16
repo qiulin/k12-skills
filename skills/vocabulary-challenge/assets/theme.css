@@ -263,7 +263,7 @@ b, strong { font-weight: 800; }
 .seal-inner small { font: 700 6.5px "Bahnschrift", "Arial", sans-serif; color: #17223B; margin-top: .8mm; letter-spacing: 1.2px; opacity: .8; }
 
 /* =====================================================================
-   Generic renderer extensions (word-paper)
+   Generic renderer extensions (vocabulary-challenge)
    ===================================================================== */
 .hero-text h1 { display: flex; align-items: center; gap: 2.2mm; }
 .hero-text h1 .stage-tag {

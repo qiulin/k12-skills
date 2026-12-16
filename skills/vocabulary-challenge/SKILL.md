@@ -1,5 +1,5 @@
 ---
-name: word-paper
+name: vocabulary-challenge
 description: 根据学生阶段和 5–12 个英语单词/词组，自动生成 5 页 A4 可打印的“5 天单词闯关”PDF。适用于每日单词背诵/检查/复习纸、5 天词汇打卡、听写练习、低年级看图记词、小学中高年级或初中词汇闯关等请求；输入学生阶段与单词列表即可产出每天覆盖全部单词的打印版 PDF，全程纸笔互动。
 agent_created: true
 ---
