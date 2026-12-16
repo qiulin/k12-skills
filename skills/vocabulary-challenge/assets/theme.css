@@ -403,8 +403,8 @@ b, strong { font-weight: 800; }
 .page.sheet .ri-no { font-size: 8.2px; padding: .1mm .8mm .2mm; border-radius: 1mm; }
 .page.sheet .ri-cn { font-size: 12px; line-height: 1.2; }
 .page.sheet .band-preschool .ri-cn { font-size: 12.8px; }
-.page.sheet .ri-hint { margin-top: .35mm; font-size: 8.8px; letter-spacing: .3px; }
-.page.sheet .ri-hint .pz-gap { width: 2.7mm; height: 2.1mm; border-bottom-width: 1.2px; margin: 0 .35mm; }
+.page.sheet .ri-hint { margin-top: 1.25mm; font: 700 9.2px/1.35 "Bahnschrift", "Consolas", monospace; letter-spacing: .4px; }
+.page.sheet .ri-hint .pz-gap { width: 2.9mm; height: 2.4mm; border-bottom-width: 1.2px; margin: 0 .42mm; vertical-align: baseline; }
 .page.sheet .ri-check { width: 4mm; height: 4mm; border-radius: 1mm; border-width: 1.1px; }
 .page.sheet .ri-lines { padding-top: .35mm; gap: .4mm; }
 .page.sheet .ri-line { height: 5.6mm; border-bottom-width: 1.1px; }
