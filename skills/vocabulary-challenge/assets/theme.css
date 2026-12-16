@@ -308,3 +308,181 @@ b, strong { font-weight: 800; }
 .band-secondary .lc-word { font-size: 20px; }
 .band-secondary .lc-cue { font-size: 9.2px; }
 .band-secondary .ri-cn { font-size: 13.5px; }
+
+/* ---------- compact daily sheets: keep one day on one A4 page when possible ---------- */
+.page.sheet { padding: 7mm 8mm 5mm; }
+.page.sheet .topbar { height: 7.6mm; gap: 1.6mm; }
+.page.sheet .logo { width: 7.2mm; height: 7.2mm; border-radius: 2.1mm; }
+.page.sheet .logo svg { width: 4.8mm; height: 4.8mm; }
+.page.sheet .brand-en { font-size: 8.6px; }
+.page.sheet .brand-cn { font-size: 9.4px; margin-top: 1px; }
+.page.sheet .day-label { font-size: 9px; }
+.page.sheet .progress-track { width: 28mm; height: 1.6mm; }
+.page.sheet .meta { font-size: 9px; gap: 1mm; }
+.page.sheet .meta .fill { height: 3.6mm; }
+.page.sheet .meta .fill.w-name { width: 17mm; }
+.page.sheet .meta .fill.w-date { width: 13mm; }
+.page.sheet .hero { height: 14.5mm; margin-top: 1.8mm; gap: 2.2mm; }
+.page.sheet .day-stamp { width: 12.5mm; height: 14mm; border-radius: 3.1mm; box-shadow: 0 1mm 0 var(--shadow); }
+.page.sheet .day-stamp .d { font-size: 6.4px; letter-spacing: 1.2px; }
+.page.sheet .day-stamp .n { font-size: 22px; margin-top: 0; }
+.page.sheet .hero-text h1 { font-size: 18.5px; gap: 1.5mm; }
+.page.sheet .stage-tag { font-size: 8.4px; padding: .3mm 1.3mm .4mm; border-radius: 1.4mm; }
+.page.sheet .subtitle { margin-top: 1mm; font-size: 9.3px; gap: .5mm 1.1mm; }
+.page.sheet .subtitle .sep { width: 1.2mm; height: 1.2mm; }
+.page.sheet .tip { width: 68mm; min-height: 11.5mm; padding: 1mm 2mm 1mm 1.4mm; border-radius: 3.2mm; gap: 1.3mm; }
+.page.sheet .tip .mascot { width: 8.6mm; height: 8.6mm; }
+.page.sheet .tip-text { font-size: 9.1px; line-height: 1.4; }
+.page.sheet .tip-text b { font-size: 8.8px; margin-bottom: .1mm; }
+.page.sheet .main { margin-top: 1.8mm; }
+.page.sheet .page-footer { height: 8.8mm; margin-top: 1.8mm; border-radius: 2.6mm; padding: 0 2.4mm; gap: 2mm; border-left-width: 1.4mm; }
+.page.sheet .pf-title b { font-size: 9.5px; }
+.page.sheet .pf-title span { font-size: 8px; margin-top: .3mm; }
+.page.sheet .pf-checks { gap: 2mm; font-size: 8.4px; }
+.page.sheet .pf-checks i { width: 3mm; height: 3mm; border-radius: .7mm; }
+.page.sheet .pf-sign { font-size: 8.8px; gap: .8mm; }
+.page.sheet .pf-sign .sig { width: 18mm; height: 3.4mm; }
+
+.page.sheet .sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.8mm; }
+.page.sheet .day-section { flex: var(--w, 1) 1 0; min-height: 0; display: flex; flex-direction: column; gap: .7mm; }
+.page.sheet .sec-head { flex: none; display: flex; align-items: center; gap: 1.3mm; min-width: 0; }
+.page.sheet .sec-no { flex: none; width: 4.4mm; height: 4.4mm; border-radius: 1.3mm; background: var(--accent); color: var(--on); font: 800 8.5px/4.4mm "Bahnschrift", Arial, sans-serif; text-align: center; }
+.page.sheet .sec-title { flex: none; font-size: 12.2px; font-weight: 900; color: #17223B; letter-spacing: .1px; white-space: nowrap; }
+.page.sheet .sec-subs { flex: 1; min-width: 0; font-size: 8.9px; font-weight: 600; color: #5C6B84; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page.sheet .sec-note { flex: none; font-size: 8.5px; font-weight: 700; color: var(--dark); background: var(--soft); border-radius: 1.2mm; padding: .15mm 1.4mm .25mm; white-space: nowrap; }
+.page.sheet .sec-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* compact learning cards */
+.page.sheet .learn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 1.2mm; }
+.page.sheet .learn-card { padding: .9mm 1.8mm; gap: 1.5mm; border-radius: 2.6mm; border-width: 1.1px; }
+.page.sheet .learn-card::after { width: 12mm; height: 12mm; right: -4mm; top: -4.5mm; }
+.page.sheet .lc-icon { width: 10mm; height: 10mm; border-radius: 2.6mm; border-width: 1px; }
+.page.sheet .lc-icon .ico { width: 7.2mm; height: 7.2mm; }
+.page.sheet .lc-icon .emoji-ico { font-size: 16px; }
+.page.sheet .lc-icon .mono-ico { font-size: 14px; }
+.page.sheet .band-preschool .lc-icon { width: 11.5mm; height: 11.5mm; border-radius: 3mm; }
+.page.sheet .band-preschool .lc-icon .emoji-ico { font-size: 20px; }
+.page.sheet .band-preschool .lc-icon .mono-ico { font-size: 17px; }
+.page.sheet .band-secondary .lc-icon { width: 9mm; height: 9mm; border-radius: 2.3mm; }
+.page.sheet .band-secondary .lc-icon .ico { width: 6.4mm; height: 6.4mm; }
+.page.sheet .band-secondary .lc-icon .emoji-ico { font-size: 14px; }
+.page.sheet .band-secondary .lc-icon .mono-ico { font-size: 12.5px; }
+.page.sheet .lc-body { gap: .35mm; }
+.page.sheet .lc-word { font-size: 16px; line-height: 1.05; padding-top: 0; }
+.page.sheet .lc-word.w-md { font-size: 14.5px; }
+.page.sheet .lc-word.w-sm { font-size: 13px; }
+.page.sheet .lc-word.w-xs { font-size: 11.5px; }
+.page.sheet .band-preschool .lc-word { font-size: 17.5px; }
+.page.sheet .band-preschool .lc-word.w-md { font-size: 15.5px; }
+.page.sheet .band-preschool .lc-word.w-sm { font-size: 13.5px; }
+.page.sheet .band-preschool .lc-word.w-xs { font-size: 12px; }
+.page.sheet .band-secondary .lc-word { font-size: 14.5px; }
+.page.sheet .band-secondary .lc-word.w-md { font-size: 13px; }
+.page.sheet .band-secondary .lc-word.w-sm { font-size: 11.8px; }
+.page.sheet .band-secondary .lc-word.w-xs { font-size: 10.5px; }
+.page.sheet .read3 { gap: .25mm; }
+.page.sheet .read3 .lbl { font-size: 7.1px; letter-spacing: 0; }
+.page.sheet .read3 .dots { gap: .65mm; }
+.page.sheet .read3 i { width: 2.4mm; height: 2.4mm; border-width: 1px; }
+.page.sheet .lc-chunks { gap: .3mm; }
+.page.sheet .lc-chunks .chunk { font-size: 8.2px; line-height: 1.2; padding: 0 .75mm; border-radius: .9mm; letter-spacing: .3px; }
+.page.sheet .lc-chunks .chunk-dot { font-size: 7.5px; }
+.page.sheet .lc-sub { gap: .9mm; align-items: center; flex-wrap: nowrap; }
+.page.sheet .lc-cn { font-size: 9.4px; padding: .18mm 1.1mm .28mm; border-radius: 1.1mm; line-height: 1.2; }
+.page.sheet .lc-cue { font-size: 8.6px; line-height: 1.2; }
+.page.sheet .lc-trace, .page.sheet .lc-write { padding-top: .35mm; gap: .9mm; border-top-width: 1px; }
+.page.sheet .trace-tag { font-size: 7.5px; padding: .05mm .8mm .1mm; border-radius: 1mm; }
+.page.sheet .trace-word { font-size: 12.8px; letter-spacing: .3px; }
+.page.sheet .write-line { height: 4.1mm; border-bottom-width: 1.2px; }
+.page.sheet .band-secondary .lc-cue { font-size: 8px; }
+
+/* compact recall / dictation */
+.page.sheet .recall-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 1.2mm; }
+.page.sheet .recall-item { padding: .75mm 2mm; border-radius: 2.6mm; border-width: 1.1px; }
+.page.sheet .ri-head { gap: 1.1mm; align-items: center; }
+.page.sheet .ri-no { font-size: 8.2px; padding: .1mm .8mm .2mm; border-radius: 1mm; }
+.page.sheet .ri-cn { font-size: 12px; line-height: 1.2; }
+.page.sheet .band-preschool .ri-cn { font-size: 12.8px; }
+.page.sheet .ri-hint { margin-top: .35mm; font-size: 8.8px; letter-spacing: .3px; }
+.page.sheet .ri-hint .pz-gap { width: 2.7mm; height: 2.1mm; border-bottom-width: 1.2px; margin: 0 .35mm; }
+.page.sheet .ri-check { width: 4mm; height: 4mm; border-radius: 1mm; border-width: 1.1px; }
+.page.sheet .ri-lines { padding-top: .35mm; gap: .4mm; }
+.page.sheet .ri-line { height: 5.6mm; border-bottom-width: 1.1px; }
+.page.sheet .di-prompt { font-size: 8.4px; letter-spacing: 0; }
+
+/* compact match / context / spell */
+.page.sheet .bank { padding: .8mm 1.8mm .9mm; border-radius: 2.8mm; border-width: 1.1px; }
+.page.sheet .bank-head { margin-bottom: .5mm; gap: 1.2mm; }
+.page.sheet .bank-title { font-size: 9.8px; gap: .7mm; }
+.page.sheet .bank-title svg { width: 3.2mm; height: 3.2mm; }
+.page.sheet .bank-hint { font-size: 8.3px; }
+.page.sheet .bank-chips { gap: .55mm .9mm; }
+.page.sheet .chip-word { font-size: 10.2px; padding: .25mm 1.3mm .3mm 1mm; gap: .8mm; border-width: 1px; border-radius: 1.4mm; }
+.page.sheet .band-preschool .chip-word { font-size: 10.6px; padding: .25mm 1.3mm; }
+.page.sheet .chip-word i { width: 1.2mm; height: 1.2mm; }
+.page.sheet .exercise-wrap .bank + .recall-grid, .page.sheet .exercise-wrap .bank + .context-list { margin-top: 1mm; }
+
+.page.sheet .context-list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 1.2mm; }
+.page.sheet .context-list > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.page.sheet .context-item { padding: .9mm 1.6mm; gap: 1.2mm; border-radius: 2.6mm; border-width: 1.1px; }
+.page.sheet .ci-no { font-size: 8.2px; padding: .1mm .8mm .2mm; border-radius: 1mm; }
+.page.sheet .ci-icon { width: 7mm; height: 7mm; border-radius: 2mm; }
+.page.sheet .ci-icon .ico { width: 5.2mm; height: 5.2mm; }
+.page.sheet .ci-icon .emoji-ico { font-size: 12px; }
+.page.sheet .ci-icon .mono-ico { font-size: 10px; }
+.page.sheet .ci-text { font-size: 11px; line-height: 1.5; }
+.page.sheet .blank { width: 15mm; height: 3mm; border-bottom-width: 1.3px; margin: 0 .6mm; }
+.page.sheet .ci-hint { font-size: 8.8px; padding: .05mm .7mm; border-radius: 1mm; }
+
+.page.sheet .spell-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 1.2mm; }
+.page.sheet .spell-item { padding: 1mm 1.8mm; border-radius: 2.6mm; border-width: 1.1px; }
+.page.sheet .sp-head { gap: 1mm; }
+.page.sheet .si-cn { font-size: 11.2px; }
+.page.sheet .band-preschool .si-cn { font-size: 12.2px; }
+.page.sheet .si-type { font-size: 7.9px; padding: .12mm 1mm .2mm; border-radius: 1mm; }
+.page.sheet .si-puzzle { margin: .5mm 0; font-size: 15.5px; line-height: 1.2; letter-spacing: .5px; }
+.page.sheet .band-preschool .si-puzzle { font-size: 17px; }
+.page.sheet .si-answer { font-size: 8.1px; gap: .8mm; }
+.page.sheet .si-answer .line { height: 4.6mm; border-bottom-width: 1.1px; }
+.page.sheet .pz-gap { width: 3.2mm; height: 2.4mm; border-bottom-width: 1.3px; margin: 0 .4mm; }
+.page.sheet .pz-frag { padding: .1mm 1.2mm .2mm; border-radius: 1.2mm; }
+.page.sheet .pz-sep { margin: 0 .8mm; }
+.page.sheet .pz-char { margin-right: .6mm; }
+
+/* compact victory / error box / certificate */
+.page.sheet .victory-main { gap: 1.4mm; }
+.page.sheet .error-box { padding: 1mm 1.8mm 1.2mm; border-radius: 2.8mm; border-width: 1.2px; }
+.page.sheet .error-head { margin-bottom: .6mm; gap: 1.2mm; }
+.page.sheet .error-title { font-size: 10.6px; gap: .8mm; }
+.page.sheet .error-title svg { width: 3.4mm; height: 3.4mm; }
+.page.sheet .error-hint { font-size: 7.8px; }
+.page.sheet .error-grid { grid-template-columns: repeat(4, 1fr); gap: 1mm; }
+.page.sheet .error-card { padding: .7mm 1.2mm; gap: .35mm; border-radius: 2mm; border-width: 1px; }
+.page.sheet .error-row { gap: .6mm; font-size: 7.8px; }
+.page.sheet .er-label { width: 7.2mm; }
+.page.sheet .error-row .line { height: 3.5mm; border-bottom-width: 1px; min-width: 4mm; }
+.page.sheet .er-read { font-size: 7.2px; gap: .35mm; }
+.page.sheet .er-read i { width: 2.2mm; height: 2.2mm; }
+.page.sheet .certificate { padding: 2.2mm 3.4mm; border-radius: 3.6mm; border-width: 1.4px; }
+.page.sheet .certificate::after { width: 40mm; height: 40mm; border-width: 1.8mm; right: -15mm; bottom: -16mm; }
+.page.sheet .cert-content { padding-right: 32mm; }
+.page.sheet .cert-kicker { font-size: 7.4px; letter-spacing: 1px; }
+.page.sheet .certificate h2 { font-size: 20px; margin-top: .3mm; }
+.page.sheet .cert-text { margin-top: 1.2mm; font-size: 10px; line-height: 1.55; }
+.page.sheet .cert-line { width: 20mm; height: 3mm; border-bottom-width: 1.2px; }
+.page.sheet .cert-scores { margin-top: 1.2mm; gap: 1.8mm; }
+.page.sheet .score-box { padding: .7mm 1.8mm; font-size: 9px; border-radius: 2mm; border-width: 1.1px; gap: .8mm; }
+.page.sheet .score-box .line { height: 3.2mm; }
+.page.sheet .cert-pills { margin-top: 1.1mm; gap: 1mm; }
+.page.sheet .cert-pill { font-size: 8.2px; padding: .25mm 1.5mm; border-radius: 3mm; }
+.page.sheet .cert-bottom { gap: 2mm; }
+.page.sheet .cert-motto { font-size: 8.8px; line-height: 1.4; }
+.page.sheet .cert-sign { font-size: 8.5px; line-height: 1.65; }
+.page.sheet .sign-line { width: 18mm; height: 2.8mm; }
+.page.sheet .seal { width: 22mm; height: 22mm; right: 8mm; border-width: 1.2mm; top: 50%; }
+.page.sheet .seal span { font-size: 7px; }
+.page.sheet .seal b { font-size: 18px; margin: .3mm 0; }
+.page.sheet .seal small { font-size: 5.4px; letter-spacing: .6px; }
+.page.sheet .finish-card { border-width: 1.2px; border-radius: 3mm; gap: 1mm; }
+.page.sheet .finish-card b { font-size: 16px; }
+.page.sheet .finish-card span { font-size: 9.5px; }

@@ -71,26 +71,24 @@ THEMES = [
     dict(accent="#FFC83D", soft="#FFF6DC", soft2="#FFE3A0", dark="#915E00", shadow="#D89A00", on="#17223B", line="#E7AE12"),
 ]
 
-# Age/stage profiles. Capacities are tuned so one activity page stays readable.
+# Age/stage profiles. Day pages are compact sheets; SHEET_CAP controls words per daily page.
 BANDS = {
-    "preschool": dict(
-        label="幼儿/学前", cards=4, recall=4, match=4, context=4, spell=4,
-        dictation=4, tracing=True, bank_context=True,
-    ),
-    "lower": dict(
-        label="小学低年级", cards=8, recall=8, match=8, context=6, spell=8,
-        dictation=8, tracing=True, bank_context=True,
-    ),
-    "upper": dict(
-        label="小学中高年级", cards=10, recall=10, match=10, context=10, spell=10,
-        dictation=10, tracing=False, bank_context=False,
-    ),
-    "secondary": dict(
-        label="初高中", cards=12, recall=12, match=12, context=10, spell=12,
-        dictation=12, tracing=False, bank_context=False,
-    ),
+    "preschool": dict(label="幼儿/学前", tracing=True, bank_context=True),
+    "lower": dict(label="小学低年级", tracing=True, bank_context=True),
+    "upper": dict(label="小学中高年级", tracing=False, bank_context=False),
+    "secondary": dict(label="初高中", tracing=False, bank_context=False),
 }
 LOW_BANDS = {"preschool", "lower"}
+# Stage-specific home advice printed in the parent guide (card ④).
+BAND_HOME_ADVICE = {
+    "preschool": "幼儿阶段先保兴趣：家长范读并带孩子指图、做动作；每天分 2 次、每次 5–10 分钟，写不动时可以只描红或口头回答。",
+    "lower": "低年级先听读和拼读，再动笔：先听标准读音、拍手分音节，再完成默写；每天 10–15 分钟，可拆成两段，并额外做 3–5 个词的小听写。",
+    "upper": "中高年级先理解词义和搭配，再记拼写：每天 15–20 分钟，用字母块、语境和错词订正把词记牢。",
+    "secondary": "初高中侧重词性、搭配和词块：默写时同时回忆用法和易错字母；每天 20–25 分钟，错词隔天再测，通关后 3–7 天做一次延迟复测。",
+}
+# Words covered by one compact daily sheet. Up to this many words a day stays on one A4 page;
+# larger lists split into balanced day sheets automatically.
+SHEET_CAP = {"preschool": 6, "lower": 10, "upper": 10, "secondary": 10}
 BAND_ALIASES = {
     "preschool": "preschool", "学前": "preschool", "幼儿": "preschool",
     "lower": "lower", "lower-primary": "lower", "低年级": "lower",
@@ -807,8 +805,18 @@ def activity_meta(meta: str, band: str):
     title = ACTIVITY_TITLES[meta][band]
     low = band in LOW_BANDS
     if meta == "learn":
-        subs = ["读准每个词", "读 3 遍", "描 1 遍 · 写 1 遍"] if low else ["读准读音和词义", "读 3 遍", "写 1 遍"]
-        tip = "先读准，再记字母块，最后独立写一遍：眼看、口读、手写一起记。" if low else "先读准，再记词义和搭配，最后独立写一遍；字母块能帮你看清拼写。"
+        if band == "preschool":
+            subs = ["看图标听读音", "读 3 遍", "描 1 遍 · 写 1 遍"]
+            tip = "家长先读一遍，孩子指图跟读 3 遍，再描一描、写一写：眼看、口读、手写一起记。"
+        elif band == "lower":
+            subs = ["读准每个词", "读 3 遍", "描 1 遍 · 写 1 遍"]
+            tip = "先听标准读音、拍手分音节，再读 3 遍、描 1 遍、写 1 遍：眼看、口读、手写一起记。"
+        elif band == "upper":
+            subs = ["读准读音和词义", "读 3 遍", "写 1 遍"]
+            tip = "先读准，再记词义和搭配，最后独立写一遍；字母块能帮你看清拼写。"
+        else:
+            subs = ["读准读音和词性", "读 3 遍", "写 1 遍"]
+            tip = "先读准，再记词性、搭配和词块，最后独立拼写一遍；注意易错字母和词尾变化。"
     elif meta == "recall_immediate":
         subs = ["合上学习页", "看中文和首字母", "写完再核对"]
         tip = "这是第一次主动回忆：想不起来就先空着，全部做完后再翻看学习页核对。"
@@ -820,13 +828,28 @@ def activity_meta(meta: str, band: str):
         tip = "通关默写不看前面几页；先写完，再统计正确数量，错词交给下一关的急救站。"
     elif meta == "match":
         subs = ["读一遍单词银行", "选词配对到中文", "把完整单词写下来"]
-        tip = "先读单词银行，再根据中文意思找词，最后按拼写完整写到横线上。"
+        if band == "secondary":
+            tip = "先读单词银行，再根据中文意思和词性找词，最后把完整拼写写到横线上。"
+        else:
+            tip = "先读单词银行，再根据中文意思找词，最后按拼写完整写到横线上。"
     elif meta == "context":
         subs = ["读完整句子", "根据语境和中文提示", "写出空格里的单词"]
-        tip = "先读完整句子，再想空格里缺哪个词；写完把整句读一遍检查。" if low else "先读整句理解语境，再根据中文提示写出正确形式，注意拼写。"
+        if low:
+            tip = "先读完整句子，再想空格里缺哪个词；写完把整句读一遍检查。"
+        elif band == "upper":
+            tip = "先读整句理解语境，再根据中文提示写出正确形式，注意拼写。"
+        else:
+            tip = "先读整句理解语境，再根据中文提示写出正确词形，注意时态、词形变化与搭配。"
     elif meta == "spell":
         subs = ["看中文和拼写线索", "按字母块/顺序拼出", "写出完整单词"]
-        tip = "先想读音，再按线索拼写；不确定时大声拼读检查。"
+        if band == "preschool":
+            tip = "先看图说词，再按线索拼一拼；可以边读字母边写，不确定时大声拼读检查。"
+        elif band == "lower":
+            tip = "先想读音，再按字母块和线索拼写；不确定时大声拼读检查。"
+        elif band == "upper":
+            tip = "先想读音，再按线索拼写；不确定时大声拼读检查。"
+        else:
+            tip = "先想读音和词族，再按线索拼写；注意词根、词缀和易错字母。"
     elif meta in ("dictation_listen", "dictation_final"):
         subs = ["请家长读英文", "孩子独立写出单词", "写完对照答案页批改"]
         tip = "家长按答案页的听写词序朗读：每个词读 2 遍，不报拼写、不提示中文。"
@@ -870,7 +893,12 @@ def add_day_spec(specs, day: int, meta: str, body: str):
 
 
 def build_specs(plan: dict):
-    """Return (specs, day_summary). Specs are ordered: all day pages, then admin pages."""
+    """Return (specs, day_summary). Specs are ordered: day sheets, then admin pages.
+
+    Each day is composed of compact A4 sheets. Up to SHEET_CAP[band] words fit on one sheet
+    (learning + recall, daily recall + practice, or final test + dictation + victory); larger
+    lists are split into balanced sheets while keeping continuous numbering and answer order.
+    """
     words = plan["words"]
     M = len(words)
     N = plan["days"]
@@ -878,6 +906,7 @@ def build_specs(plan: dict):
     cfg = BANDS[band]
     opts = plan["options"]
     seed = make_seed(plan)
+    cap = SHEET_CAP[band]
     specs = []
     answer_blocks = []
     daily_meta = defaultdict(list)
@@ -886,61 +915,92 @@ def build_specs(plan: dict):
         if meta not in daily_meta[day]:
             daily_meta[day].append(meta)
 
-    def add_day(day, meta, body):
-        add_day_spec(specs, day, meta, body)
-        note_meta(day, meta)
+    def sec(meta, body, count=None, weight=1.0, note=None):
+        if note is None:
+            note = f"{count} 词" if count is not None else ""
+        return {"meta": meta, "body": body, "note": note, "weight": weight}
 
-    def add_recall(day, meta, hint, answer_label):
-        ordered = seeded_shuffle(words, f"{seed}:{day}:{meta}")
-        start = 1
-        for sl in balanced_chunks(ordered, cfg["recall"]):
-            add_day(day, meta, recall_body(sl, start, hint))
-            start += len(sl)
-        answer_blocks.append({"day": day, "kind": "recall", "label": answer_label, "order": [w["en"] for w in ordered]})
+    def add_sheet(day, sections):
+        for s in sections:
+            note_meta(day, s["meta"])
+        specs.append({"group": "day", "day": day, "meta": sections[0]["meta"], "sections": sections})
 
-    def add_dictation(day, meta, answer_label):
-        ordered = seeded_shuffle(words, f"{seed}:{day}:{meta}")
-        start = 1
-        for sl in balanced_chunks(ordered, cfg["dictation"]):
-            add_day(day, meta, dictation_body(sl, start))
-            start += len(sl)
-        answer_blocks.append({"day": day, "kind": "dictation", "label": answer_label, "order": [w["en"] for w in ordered]})
+    def add_answer(day, kind, label, ordered):
+        answer_blocks.append({"day": day, "kind": kind, "label": label, "order": [w["en"] for w in ordered]})
 
-    # ---- Day 1: learn + immediate recall
-    for sl in balanced_chunks(words, cfg["cards"]):
-        add_day(1, "learn", learn_body(sl, band, opts["tracing"]))
-    add_recall(1, "recall_immediate", True, "Day 1 · 学完小测")
+    # ---- Day 1: compact learning cards + immediate recall on the same sheet(s)
+    learn_slices = balanced_chunks(words, cap)
+    ordered_imm = seeded_shuffle(words, f"{seed}:1:recall_immediate")
+    imm_slices = balanced_chunks(ordered_imm, cap)
+    add_answer(1, "recall", "Day 1 · 学完小测", ordered_imm)
+    start = 1
+    for i, ls in enumerate(learn_slices):
+        rs = imm_slices[i]
+        add_sheet(1, [
+            sec("learn", learn_body(ls, band, opts["tracing"]), len(ls), weight=1.3),
+            sec("recall_immediate", recall_body(rs, start, True), len(rs), weight=1.0),
+        ])
+        start += len(rs)
+
+    def add_final_sheets(day):
+        """通关默写 + 通关听写（若开启）+ 通关时刻；单词多时均衡拆成多张日页，通关时刻放在最后一张。"""
+        ordered_r = seeded_shuffle(words, f"{seed}:{day}:recall_final")
+        r_slices = balanced_chunks(ordered_r, cap)
+        add_answer(day, "recall", f"Day {day} · 通关默写", ordered_r)
+        d_slices = None
+        if opts["dictation"]:
+            ordered_d = seeded_shuffle(words, f"{seed}:{day}:dictation_final")
+            d_slices = balanced_chunks(ordered_d, cap)
+            add_answer(day, "dictation", f"Day {day} · 通关听写", ordered_d)
+        victory = victory_body(plan)
+        victory_note = "错词 + 证书" if opts["certificate"] else "错词订正"
+        rstart, dstart = 1, 1
+        p = len(r_slices)
+        for i, rs in enumerate(r_slices):
+            sections = [sec("recall_final", recall_body(rs, rstart, False), len(rs))]
+            rstart += len(rs)
+            if d_slices is not None:
+                ds = d_slices[i]
+                sections.append(sec("dictation_final", dictation_body(ds, dstart), len(ds)))
+                dstart += len(ds)
+            if i == p - 1:
+                sections.append(sec("victory", victory, weight=1.3 if d_slices is not None else 1.0, note=victory_note))
+            add_sheet(day, sections)
 
     if N == 1:
-        add_recall(1, "recall_final", False, "Day 1 · 通关默写")
-        if opts["dictation"]:
-            add_dictation(1, "dictation_final", "Day 1 · 通关听写")
-        add_day(1, "victory", victory_body(plan))
+        add_final_sheets(1)
     else:
         K = N - 2
         themes = middle_themes(K, plan["has_sentences"], opts["dictation"])
         for offset, day in enumerate(range(2, N)):
             theme = themes[offset]
             hint = (band == "preschool") or (band == "lower" and day == 2)
-            add_recall(day, "recall_daily", hint, f"Day {day} · 每日默写")
-            if theme == "match":
-                for ci, sl in enumerate(balanced_chunks(words, cfg["match"])):
-                    label = f"{seed}:{day}:match:{ci}:{','.join(w['en'] for w in sl)}"
-                    add_day(day, "match", match_body(sl, band, label))
-            elif theme == "context":
-                for ci, sl in enumerate(balanced_chunks(words, cfg["context"])):
-                    add_day(day, "context", context_body(sl, band, seed, day, cfg["bank_context"]))
-            elif theme == "spell":
-                for ci, sl in enumerate(balanced_chunks(words, cfg["spell"])):
-                    add_day(day, "spell", spell_body(sl, band, day, seed))
-            elif theme == "listen":
-                add_dictation(day, "dictation_listen", f"Day {day} · 家长听写")
-
-        # ---- Final day: closed-book test + parent dictation + error/certificate
-        add_recall(N, "recall_final", False, f"Day {N} · 通关默写")
-        if opts["dictation"]:
-            add_dictation(N, "dictation_final", f"Day {N} · 通关听写")
-        add_day(N, "victory", victory_body(plan))
+            ordered_r = seeded_shuffle(words, f"{seed}:{day}:recall_daily")
+            r_slices = balanced_chunks(ordered_r, cap)
+            add_answer(day, "recall", f"Day {day} · 每日默写", ordered_r)
+            if theme == "listen":
+                ordered_d = seeded_shuffle(words, f"{seed}:{day}:dictation_listen")
+                theme_slices = balanced_chunks(ordered_d, cap)
+                add_answer(day, "dictation", f"Day {day} · 家长听写", ordered_d)
+            else:
+                theme_slices = r_slices
+            rstart, dstart = 1, 1
+            for i, rs in enumerate(r_slices):
+                ts = theme_slices[i]
+                sections = [sec("recall_daily", recall_body(rs, rstart, hint), len(rs))]
+                rstart += len(rs)
+                if theme == "match":
+                    label = f"{seed}:{day}:match:{i}:{','.join(w['en'] for w in ts)}"
+                    sections.append(sec("match", match_body(ts, band, label), len(ts)))
+                elif theme == "context":
+                    sections.append(sec("context", context_body(ts, band, seed, day, cfg["bank_context"]), len(ts)))
+                elif theme == "spell":
+                    sections.append(sec("spell", spell_body(ts, band, day, seed), len(ts)))
+                elif theme == "listen":
+                    sections.append(sec("dictation_listen", dictation_body(ts, dstart), len(ts)))
+                    dstart += len(ts)
+                add_sheet(day, sections)
+        add_final_sheets(N)
 
     # ---- Parent / admin pages
     day_summary = []
@@ -1013,7 +1073,7 @@ def guide_body(plan: dict, day_summary: list) -> str:
     final_steps = "通关默写" + (" + 家长听写" if has_dict else "") + " + 错词急救"
     if N == 1:
         step1 = (
-            "本册为 1 天冲刺：先按页码顺序完成学习卡片，再合上学习页做“学完小测”；"
+            "本册为 1 天冲刺：先按顺序完成学习卡片，再遮住上面做“学完小测”；"
             "然后独立完成“通关默写”" + ("和“通关听写”" if has_dict else "") + "。"
         )
         step2 = "完成后请家长对照答案页批改；默写和听写都只看孩子独立写出的结果。"
@@ -1024,16 +1084,18 @@ def guide_body(plan: dict, day_summary: list) -> str:
         design_list = f'''
           <li>共 <b>1</b> 天、{M} 个单词/词组：先学后测，再闭卷通关，一次完成“记 → 测 → 订正”闭环。</li>
           <li>学习卡片用字母块和读音帮助看清拼写；学完立即小测，能及时暴露没记住的词。</li>
+          <li>{esc(BAND_HOME_ADVICE[plan["band"]])}</li>
           <li>完成小测后闭卷{final_steps}，错词写进急救站，比单纯多抄几遍记得更牢。</li>'''
     else:
         practice = "配对、语境、拼写或听写" if has_dict else "配对、语境或拼写"
-        step1 = "每天按页码顺序做。第 1 天先完成学习卡片，再合上学习页做“学完小测”；第 2 天起先独立完成当天第一页“默写”（不翻看前面几页）。"
-        step2 = f"完成默写后，再完成当天其余练习页：{practice}，最后请家长批改。"
+        step1 = "每天按页码顺序做。第 1 天先完成第 1 部分“学习卡片”，再遮住上面做第 2 部分“学完小测”；第 2 天起先独立完成当天页面的“每日默写”（不翻看前面几页），再完成后面的练习。"
+        step2 = f"完成默写后，再完成同一页（或后续页）的练习部分：{practice}，最后请家长批改。"
         final_line = "通关默写" + ("、通关听写" if has_dict else "") + "，再填写错词急救站" + ("和证书。" if has_cert else "。")
         step3 = f"写错的词当天订正；最后一天完成{final_line}"
         design_list = f'''
           <li>共 <b>{N}</b> 天、{M} 个单词/词组：每天至少一次“看中文写英文”的主动回忆，多天间隔复习。</li>
           <li>第 1 天先学后测；中间每天“先默写、再练习”，用配对、语境和拼写线索加固拼写。</li>
+          <li>{esc(BAND_HOME_ADVICE[plan["band"]])}</li>
           <li>最后一天闭卷{final_steps}，从有提示逐步走向独立默写。</li>'''
 
     notes_html = ""
@@ -1083,7 +1145,7 @@ def guide_body(plan: dict, day_summary: list) -> str:
     </div>
     <div class="guide-outline"><b>本册安排</b><div class="outline-chips">{"".join(chips)}</div></div>
     {notes_html}
-    <div class="print-note">打印建议：A4 · 100% 实际大小 · 单面。每天可能有多页，按页码顺序完成；注意力下降时可以拆成几段，但默写页尽量一次独立完成。答案页请在批改时使用，建议单独收好或最后再给孩子。</div>'''
+    <div class="print-note">打印建议：A4 · 100% 实际大小 · 单面。每天通常 1 页（词多或一天冲刺时自动分多页），按页码顺序完成；注意力下降时可以拆成几段，但默写部分尽量一次独立完成。答案页请在批改时使用，建议单独收好或最后再给孩子。</div>'''
 
 
 def format_example_sentence(w) -> str:
@@ -1195,18 +1257,64 @@ def topbar_brand() -> str:
       </div>'''
 
 
+def sheet_header(spec: dict, band: str):
+    metas = []
+    for s in spec["sections"]:
+        if s["meta"] not in metas:
+            metas.append(s["meta"])
+    if len(metas) == 1:
+        return activity_meta(metas[0], band)
+    if "learn" in metas and "recall_immediate" in metas:
+        title = f"{ACTIVITY_TITLES['learn'][band]} + {ACTIVITY_TITLES['recall_immediate'][band]}"
+    elif "victory" in metas and "recall_final" in metas:
+        title = "通关检测 + 通关时刻"
+    elif "recall_daily" in metas:
+        theme_meta = next((m for m in metas if m != "recall_daily"), metas[0])
+        title = f"{ACTIVITY_TITLES['recall_daily'][band]} + {ACTIVITY_TITLES[theme_meta][band]}"
+    else:
+        title = " + ".join(ACTIVITY_TITLES[m][band] for m in metas[:2])
+    _, subs, tip = activity_meta(metas[0], band)
+    return title, subs, tip
+
+
+def section_html(sec: dict, band: str, idx: int) -> str:
+    t, subs, _ = activity_meta(sec["meta"], band)
+    subs_txt = " · ".join(subs)
+    note = sec.get("note") or ""
+    note_html = f'<span class="sec-note">{esc(note)}</span>' if note else ""
+    weight = sec.get("weight", 1.0)
+    return f'''
+      <section class="day-section sec-{esc_attr(sec["meta"])}" style="--w:{weight}">
+        <div class="sec-head">
+          <span class="sec-no">{idx}</span>
+          <span class="sec-title">{esc(t)}</span>
+          <span class="sec-subs">{esc(subs_txt)}</span>
+          {note_html}
+        </div>
+        <div class="sec-body">{sec["body"]}</div>
+      </section>'''
+
+
 def render_day_page(spec: dict, plan: dict, page_no: int, page_total: int) -> str:
     day = spec["day"]
     N = plan["days"]
     band = plan["band"]
     meta = spec["meta"]
-    title, subs, tip = activity_meta(meta, band)
+    sections = spec.get("sections")
+    if sections:
+        title, subs, tip = sheet_header(spec, band)
+        body_html = '<div class="sheet">' + "".join(section_html(s, band, i + 1) for i, s in enumerate(sections)) + "</div>"
+        page_cls = "page sheet"
+    else:
+        title, subs, tip = activity_meta(meta, band)
+        body_html = spec["body"]
+        page_cls = "page"
     sub_html = '<span class="sep"></span>'.join(f"<span>{esc(x)}</span>" for x in subs)
     tip_label = "能量仔说" if band in LOW_BANDS else "今日提示"
     mascot = ico("mascot", "mascot") if band in LOW_BANDS else ""
     pct = max(4.0, min(100.0, day / N * 100.0))
     return f'''
-  <section class="page band-{band} act-{meta}" style="{theme_style(day)}">
+  <section class="{page_cls} band-{band} act-{meta}" style="{theme_style(day)}">
     <div class="topbar">
       {topbar_brand()}
       <div class="day-progress">
@@ -1226,7 +1334,7 @@ def render_day_page(spec: dict, plan: dict, page_no: int, page_total: int) -> st
         <div class="tip-text"><b>{tip_label}</b>{esc(tip)}</div>
       </div>
     </div>
-    <div class="main">{spec["body"]}</div>
+    <div class="main">{body_html}</div>
     <div class="page-footer">
       <div class="pf-title"><b>今日打卡</b><span>Day {day} / {N} · 本日第 {page_no} / {page_total} 页</span></div>
       <div class="pf-checks">
