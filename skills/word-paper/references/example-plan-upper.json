@@ -1,0 +1,85 @@
+{
+  "stage": "小学五年级上",
+  "band": "upper",
+  "words": [
+    {
+      "en": "protect",
+      "cn": "保护",
+      "cue": "protect the environment 保护环境",
+      "icon": "🛡️"
+    },
+    {
+      "en": "environment",
+      "cn": "环境",
+      "cue": "a clean environment 干净的环境",
+      "icon": "🌍"
+    },
+    {
+      "en": "recycle",
+      "cn": "回收利用",
+      "cue": "recycle bottles and paper 回收瓶子和纸",
+      "icon": "♻️"
+    },
+    {
+      "en": "instead of",
+      "cn": "代替；而不是",
+      "cue": "instead of buying new ones 而不是买新的",
+      "icon": "🔄"
+    },
+    {
+      "en": "take part in",
+      "cn": "参加",
+      "cue": "take part in the project 参加项目",
+      "icon": "🙋"
+    },
+    {
+      "en": "invention",
+      "cn": "发明",
+      "cue": "a clever invention 一项聪明的发明",
+      "icon": "💡"
+    },
+    {
+      "en": "successful",
+      "cn": "成功的",
+      "cue": "a successful project 成功的项目",
+      "icon": "🏆"
+    },
+    {
+      "en": "look forward to",
+      "cn": "期待",
+      "cue": "look forward to the trip 期待旅行",
+      "icon": "🌟"
+    }
+  ],
+  "groups": [
+    {
+      "title": "行动短语舱",
+      "sub": "环保行动和计划",
+      "words": ["protect", "recycle", "take part in", "look forward to"]
+    },
+    {
+      "title": "核心名词舱",
+      "sub": "话题关键词",
+      "words": ["environment", "invention"]
+    },
+    {
+      "title": "描述与衔接舱",
+      "sub": "描述结果 · 替换表达",
+      "words": ["successful", "instead of"]
+    }
+  ],
+  "story": [
+    {
+      "text": "Our class is getting ready for Green Week. Everyone wants to {protect} the {environment}."
+    },
+    {
+      "text": "We {recycle} bottles and paper. We use old boxes {instead of} buying new ones."
+    },
+    {
+      "text": "Our teacher shows us a clever {invention}: a robot that sorts waste. Many students {take part in} the project."
+    },
+    {
+      "text": "We are {successful}! We {look forward to} sharing our ideas with the whole school."
+    }
+  ]
+}

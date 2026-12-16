@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+  <symbol id="i-bolt" viewBox="0 0 24 24">
+    <path d="M14.6 1.4 L4.2 13.3 H10.8 L8.5 22.6 L20.1 10.1 H13.2 L14.6 1.4 Z" fill="currentColor"/>
+  </symbol>
+
+  <symbol id="i-phone" viewBox="0 0 64 64">
+    <rect x="17" y="5" width="30" height="54" rx="7" fill="#fff" stroke="#17223B" stroke-width="3.6"/>
+    <rect x="22" y="12" width="20" height="35" rx="3" fill="#DDEBFF" stroke="#17223B" stroke-width="2.6"/>
+    <path d="M35 17 L26 30 H32 L29 42 L39 27 H33 L36 17 Z" fill="#FFC83D" stroke="#17223B" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="32" cy="52.4" r="2.1" fill="#17223B"/>
+    <path d="M27.5 9.6 H36.5" stroke="#17223B" stroke-width="2.6" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-easier" viewBox="0 0 64 64">
+    <path d="M25 6 H39 V25 H52 L32 57 L12 25 H25 Z" fill="#FFD86B" stroke="#17223B" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M27.5 15 L31.5 19 L38 11.5" fill="none" stroke="#0B8F82" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11 6.5 L12.6 10.4 L16.6 12 L12.6 13.6 L11 17.5 L9.4 13.6 L5.4 12 L9.4 10.4 Z" fill="#FFC83D" stroke="#17223B" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M54 38 L55.3 41.2 L58.5 42.5 L55.3 43.8 L54 47 L52.7 43.8 L49.5 42.5 L52.7 41.2 Z" fill="#FFFFFF" stroke="#17223B" stroke-width="1.7" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-simple" viewBox="0 0 64 64">
+    <circle cx="31" cy="35" r="21" fill="#E6F8F5" stroke="#17223B" stroke-width="3.6"/>
+    <path d="M20 35 L28 43 L43 26" fill="none" stroke="#0B9E8E" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M52 4 L54 9 L59 11 L54 13 L52 18 L50 13 L45 11 L50 9 Z" fill="#FFC83D" stroke="#17223B" stroke-width="2" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-energy" viewBox="0 0 64 64">
+    <rect x="25" y="5" width="14" height="8" rx="3" fill="#17223B"/>
+    <rect x="16" y="11" width="32" height="48" rx="9" fill="#FFF6DD" stroke="#17223B" stroke-width="3.6"/>
+    <path d="M35.5 16 L23 35 H30.5 L27 52 L42 31 H34.5 L38 16 Z" fill="#FFC83D" stroke="#17223B" stroke-width="2.8" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-pullpush" viewBox="0 0 64 64">
+    <rect x="24" y="23" width="16" height="18" rx="4" fill="#FFD86B" stroke="#17223B" stroke-width="3.2"/>
+    <path d="M32 25 V39" stroke="#17223B" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M20 32 H7 M14 24 L6 32 L14 40" fill="none" stroke="#2E6BE0" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M44 32 H57 M50 24 L58 32 L50 40" fill="none" stroke="#F05A24" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="i-swing" viewBox="0 0 64 64">
+    <path d="M8 13 H56" stroke="#17223B" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M13 13 L5 57 M13 13 L21 57 M51 13 L43 57 M51 13 L59 57" fill="none" stroke="#17223B" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M26 13 L23 34 M38 13 L41 34" stroke="#17223B" stroke-width="3.2" stroke-linecap="round"/>
+    <rect x="19" y="33" width="26" height="7.5" rx="3.7" fill="#FF8A5B" stroke="#17223B" stroke-width="3.2"/>
+  </symbol>
+
+  <symbol id="i-list" viewBox="0 0 64 64">
+    <rect x="24" y="5" width="16" height="9" rx="3" fill="#FFD86B" stroke="#17223B" stroke-width="3.2"/>
+    <rect x="13" y="10" width="38" height="49" rx="6" fill="#FFF9EC" stroke="#17223B" stroke-width="3.6"/>
+    <rect x="19" y="21" width="6.4" height="6.4" rx="1.6" fill="#fff" stroke="#17223B" stroke-width="2.3"/>
+    <path d="M20.4 24 L22.3 26 L25 22.4" fill="none" stroke="#0B9E8E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M31 24.3 H45" stroke="#17223B" stroke-width="3" stroke-linecap="round"/>
+    <rect x="19" y="33.2" width="6.4" height="6.4" rx="1.6" fill="#fff" stroke="#17223B" stroke-width="2.3"/>
+    <path d="M20.4 36.2 L22.3 38.2 L25 34.6" fill="none" stroke="#0B9E8E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M31 36.5 H45" stroke="#17223B" stroke-width="3" stroke-linecap="round"/>
+    <rect x="19" y="45.4" width="6.4" height="6.4" rx="1.6" fill="#fff" stroke="#17223B" stroke-width="2.3"/>
+    <path d="M31 48.7 H41" stroke="#17223B" stroke-width="3" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-camera" viewBox="0 0 64 64">
+    <path d="M22 19 L26.5 11 H37.5 L42 19 Z" fill="#fff" stroke="#17223B" stroke-width="3.4" stroke-linejoin="round"/>
+    <rect x="7" y="18" width="50" height="37" rx="8" fill="#fff" stroke="#17223B" stroke-width="3.6"/>
+    <circle cx="32" cy="37" r="12.5" fill="#DDEBFF" stroke="#17223B" stroke-width="3.4"/>
+    <circle cx="32" cy="37" r="6.5" fill="#3D7DF2" stroke="#17223B" stroke-width="2.6"/>
+    <circle cx="29.8" cy="34.6" r="2" fill="#fff"/>
+    <rect x="12" y="23" width="8" height="4.6" rx="1.6" fill="#FF8A5B" stroke="#17223B" stroke-width="2"/>
+    <circle cx="48.5" cy="25.5" r="2.2" fill="#FFD86B" stroke="#17223B" stroke-width="1.8"/>
+  </symbol>
+
+  <symbol id="i-lift" viewBox="0 0 64 64">
+    <path d="M32 21 V5 M23 14 L32 5 L41 14" fill="none" stroke="#0B9E8E" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="17" y="27" width="30" height="25" rx="4.5" fill="#FFD86B" stroke="#17223B" stroke-width="3.4"/>
+    <path d="M32 28 V52" stroke="#17223B" stroke-width="2.6"/>
+    <path d="M9 32 V46 M55 32 V46" stroke="#F05A24" stroke-width="3.2" stroke-linecap="round"/>
+  </symbol>
+
+  <symbol id="i-table" viewBox="0 0 64 64">
+    <path d="M4 55 H60" stroke="#17223B" stroke-width="3.4" stroke-linecap="round"/>
+    <circle cx="32" cy="35" r="15.5" fill="#fff" stroke="#17223B" stroke-width="3.4"/>
+    <circle cx="32" cy="35" r="9" fill="#FFF3D6" stroke="#17223B" stroke-width="2.6"/>
+    <path d="M6 11 V21 Q6 26 9.5 26 Q13 26 13 21 V11 M9.5 11 V26 M9.5 26 V50" fill="none" stroke="#17223B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M53.5 50 V34" stroke="#17223B" stroke-width="3" stroke-linecap="round"/>
+    <path d="M52 9 Q57.5 20 56.5 34 H52 Z" fill="#fff" stroke="#17223B" stroke-width="3" stroke-linejoin="round"/>
+  </symbol>
+
+  <symbol id="mascot" viewBox="0 0 84 84">
+    <rect x="32" y="3" width="20" height="11" rx="4.5" fill="#17223B"/>
+    <path d="M69 46 Q79 42 79 31" fill="none" stroke="#17223B" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="79" cy="27.5" r="4.2" fill="#FFC83D" stroke="#17223B" stroke-width="3"/>
+    <rect x="12" y="11" width="56" height="66" rx="17" fill="#FFC83D" stroke="#17223B" stroke-width="4"/>
+    <path d="M21 27 Q21 21 27 18" stroke="#fff" stroke-width="4" opacity=".55" fill="none" stroke-linecap="round"/>
+    <circle cx="29" cy="40" r="8" fill="#fff" stroke="#17223B" stroke-width="3"/>
+    <circle cx="30.2" cy="41" r="3.3" fill="#17223B"/>
+    <circle cx="51" cy="40" r="8" fill="#fff" stroke="#17223B" stroke-width="3"/>
+    <circle cx="52.2" cy="41" r="3.3" fill="#17223B"/>
+    <path d="M31 53 Q40 63 49 53" stroke="#17223B" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="20" cy="51" r="3.4" fill="#FF7A59" opacity=".6"/>
+    <circle cx="60" cy="51" r="3.4" fill="#FF7A59" opacity=".6"/>
+  </symbol>
+</defs>
+</svg>
