@@ -1,85 +1,82 @@
 {
-  "stage": "小学五年级上",
-  "band": "upper",
+  "stage": "小学四年级上",
+  "days": 6,
   "words": [
     {
-      "en": "protect",
-      "cn": "保护",
-      "cue": "protect the environment 保护环境",
-      "icon": "🛡️"
+      "en": "seed",
+      "cn": "种子",
+      "cue": "plant a seed 播下一颗种子",
+      "icon": "🌱",
+      "sentence": "On Sunday, Lily puts a small {seed} into a pot."
     },
     {
-      "en": "environment",
-      "cn": "环境",
-      "cue": "a clean environment 干净的环境",
-      "icon": "🌍"
+      "en": "sunlight",
+      "cn": "阳光",
+      "chunks": "sun·light",
+      "cue": "bright sunlight 明亮的阳光",
+      "icon": "☀️",
+      "sentence": "She puts the pot by the window to get {sunlight}."
     },
     {
-      "en": "recycle",
-      "cn": "回收利用",
-      "cue": "recycle bottles and paper 回收瓶子和纸",
-      "icon": "♻️"
+      "en": "plant",
+      "cn": "植物",
+      "cue": "plant trees 种树",
+      "icon": "🌻",
+      "sentence": "The little {plant} has four green leaves."
     },
     {
-      "en": "instead of",
-      "cn": "代替；而不是",
-      "cue": "instead of buying new ones 而不是买新的",
-      "icon": "🔄"
+      "en": "grow",
+      "cn": "生长；长大",
+      "cue": "grow up 长大",
+      "icon": "🌿",
+      "sentence": "The seed will {grow} into a tall plant."
     },
     {
-      "en": "take part in",
-      "cn": "参加",
-      "cue": "take part in the project 参加项目",
-      "icon": "🙋"
+      "en": "water",
+      "cn": "水",
+      "chunks": "wa·ter",
+      "cue": "water the flowers 给花浇水",
+      "icon": "💧",
+      "sentence": "She gives it a little {water} every morning."
     },
     {
-      "en": "invention",
-      "cn": "发明",
-      "cue": "a clever invention 一项聪明的发明",
-      "icon": "💡"
+      "en": "flower",
+      "cn": "花",
+      "chunks": "flow·er",
+      "cue": "a red flower 一朵红花",
+      "icon": "🌼",
+      "sentence": "Soon a red {flower} opens."
     },
     {
-      "en": "successful",
-      "cn": "成功的",
-      "cue": "a successful project 成功的项目",
-      "icon": "🏆"
+      "en": "wait for",
+      "cn": "等待",
+      "cue": "wait for the rain 等待下雨",
+      "icon": "⏳",
+      "sentence": "Lily and Dad {wait for} the first flower."
     },
     {
-      "en": "look forward to",
-      "cn": "期待",
-      "cue": "look forward to the trip 期待旅行",
-      "icon": "🌟"
+      "en": "careful",
+      "cn": "小心的；仔细的",
+      "chunks": "care·ful",
+      "cue": "be careful with the pot 小心花盆",
+      "icon": "👀",
+      "sentence": "Be {careful} with the little plant."
+    },
+    {
+      "en": "week",
+      "cn": "星期；周",
+      "cue": "next week 下周",
+      "icon": "📅",
+      "sentence": "One {week} later, the plant is tall."
+    },
+    {
+      "en": "wonderful",
+      "cn": "美妙的；极好的",
+      "chunks": "won·der·ful",
+      "cue": "a wonderful garden 美妙的花园",
+      "icon": "✨",
+      "sentence": "What a {wonderful} garden!"
     }
   ],
-  "groups": [
-    {
-      "title": "行动短语舱",
-      "sub": "环保行动和计划",
-      "words": ["protect", "recycle", "take part in", "look forward to"]
-    },
-    {
-      "title": "核心名词舱",
-      "sub": "话题关键词",
-      "words": ["environment", "invention"]
-    },
-    {
-      "title": "描述与衔接舱",
-      "sub": "描述结果 · 替换表达",
-      "words": ["successful", "instead of"]
-    }
-  ],
-  "story": [
-    {
-      "text": "Our class is getting ready for Green Week. Everyone wants to {protect} the {environment}."
-    },
-    {
-      "text": "We {recycle} bottles and paper. We use old boxes {instead of} buying new ones."
-    },
-    {
-      "text": "Our teacher shows us a clever {invention}: a robot that sorts waste. Many students {take part in} the project."
-    },
-    {
-      "text": "We are {successful}! We {look forward to} sharing our ideas with the whole school."
-    }
-  ]
+  "notes": "每天约 15 分钟，重点是看中文能独立默写、家长听写也能写对。"
 }

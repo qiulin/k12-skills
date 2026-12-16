@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Render a 5-page A4 "Word Energy" vocabulary workbook from a plan.json.
+"""Render a printable vocabulary memorization & dictation workbook from plan.json.
+
+Design inputs (see references/plan-schema.md):
+  - learner stage or age  (stage / age)
+  - word or phrase list   (words; cn supplied by the skill when the user omitted it)
+  - learning period       (days, arbitrary 1-30; a day may span multiple A4 pages)
+  - optional notes/options
 
 Usage:
     python render_workbook.py --plan plan.json
@@ -15,6 +21,7 @@ import argparse
 import hashlib
 import html
 import json
+import math
 import os
 import random
 import re
@@ -22,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent
@@ -54,37 +62,78 @@ PALETTE = [
     ("#D23C49", "#FFE9EA"),
     ("#8C4AC4", "#F3E9FB"),
 ]
-GROUP_COLORS = ["#D94C1C", "#2A63D8", "#5D3EE0", "#0B8579"]
 
-THEMES = {
-    1: dict(accent="#FF6B35", soft="#FFF1E8", soft2="#FFD9C6", dark="#C23F0F", shadow="#D94E1A", on="#FFFFFF", line="#FF6B35"),
-    2: dict(accent="#0E9E8F", soft="#E4F7F4", soft2="#C1EBE4", dark="#076F64", shadow="#0A7F73", on="#FFFFFF", line="#0E9E8F"),
-    3: dict(accent="#2E6BE0", soft="#EAF2FF", soft2="#CDDFFC", dark="#1C48AE", shadow="#2256C2", on="#FFFFFF", line="#2E6BE0"),
-    4: dict(accent="#6C4CF1", soft="#F0ECFF", soft2="#D9CEFD", dark="#4A2CBE", shadow="#5435D2", on="#FFFFFF", line="#6C4CF1"),
-    5: dict(accent="#FFC83D", soft="#FFF6DC", soft2="#FFE3A0", dark="#915E00", shadow="#D89A00", on="#17223B", line="#E7AE12"),
+THEMES = [
+    dict(accent="#FF6B35", soft="#FFF1E8", soft2="#FFD9C6", dark="#C23F0F", shadow="#D94E1A", on="#FFFFFF", line="#FF6B35"),
+    dict(accent="#0E9E8F", soft="#E4F7F4", soft2="#C1EBE4", dark="#076F64", shadow="#0A7F73", on="#FFFFFF", line="#0E9E8F"),
+    dict(accent="#2E6BE0", soft="#EAF2FF", soft2="#CDDFFC", dark="#1C48AE", shadow="#2256C2", on="#FFFFFF", line="#2E6BE0"),
+    dict(accent="#6C4CF1", soft="#F0ECFF", soft2="#D9CEFD", dark="#4A2CBE", shadow="#5435D2", on="#FFFFFF", line="#6C4CF1"),
+    dict(accent="#FFC83D", soft="#FFF6DC", soft2="#FFE3A0", dark="#915E00", shadow="#D89A00", on="#17223B", line="#E7AE12"),
+]
+
+# Age/stage profiles. Capacities are tuned so one activity page stays readable.
+BANDS = {
+    "preschool": dict(
+        label="幼儿/学前", cards=4, recall=4, match=4, context=4, spell=4,
+        dictation=4, tracing=True, bank_context=True,
+    ),
+    "lower": dict(
+        label="小学低年级", cards=8, recall=8, match=8, context=6, spell=8,
+        dictation=8, tracing=True, bank_context=True,
+    ),
+    "upper": dict(
+        label="小学中高年级", cards=10, recall=10, match=10, context=10, spell=10,
+        dictation=10, tracing=False, bank_context=False,
+    ),
+    "secondary": dict(
+        label="初高中", cards=12, recall=12, match=12, context=10, spell=12,
+        dictation=12, tracing=False, bank_context=False,
+    ),
+}
+LOW_BANDS = {"preschool", "lower"}
+BAND_ALIASES = {
+    "preschool": "preschool", "学前": "preschool", "幼儿": "preschool",
+    "lower": "lower", "lower-primary": "lower", "低年级": "lower",
+    "upper": "upper", "upper-primary": "upper", "高年级": "upper",
+    "secondary": "secondary", "初高中": "secondary", "中学": "secondary",
 }
 
-DAY_TITLES = {
-    "lower": ["看图启动站", "分类归队站", "故事串联站", "密码破译站", "终极挑战站"],
-    "upper": ["词义启动站", "语义归类站", "语境串联站", "拼写解码站", "综合通关站"],
+ACTIVITY_TITLES = {
+    "learn": {"preschool": "看图记词", "lower": "看图记词", "upper": "词义与搭配", "secondary": "词义与用法"},
+    "recall_immediate": {"preschool": "学完就测", "lower": "学完就测", "upper": "学完就测", "secondary": "学完就测"},
+    "recall_daily": {"preschool": "今日默写", "lower": "今日默写", "upper": "每日默写", "secondary": "每日默写"},
+    "recall_final": {"preschool": "通关默写", "lower": "通关默写", "upper": "通关默写", "secondary": "通关默写"},
+    "match": {"preschool": "词义配对", "lower": "词义配对", "upper": "词义配对", "secondary": "词义配对"},
+    "context": {"preschool": "句子填空", "lower": "语境填空", "upper": "语境填空", "secondary": "语境填空"},
+    "spell": {"preschool": "拼写拼图", "lower": "密码破译", "upper": "拼写解码", "secondary": "拼写解码"},
+    "dictation_listen": {"preschool": "家长听写", "lower": "家长听写", "upper": "家长听写", "secondary": "家长听写"},
+    "dictation_final": {"preschool": "通关听写", "lower": "通关听写", "upper": "通关听写", "secondary": "通关听写"},
+    "victory": {"preschool": "通关时刻", "lower": "通关时刻", "upper": "通关时刻", "secondary": "通关时刻"},
 }
-CERT_PATH_LABELS = {
-    "lower": ["看图启动", "归类归队", "故事串联", "密码破译", "终极挑战"],
-    "upper": ["词义启动", "语义归类", "语境串联", "拼写解码", "综合通关"],
+
+META_OVERVIEW = {
+    "learn": "学习卡片",
+    "recall_immediate": "学完小测",
+    "recall_daily": "每日默写",
+    "recall_final": "通关默写",
+    "match": "词义配对",
+    "context": "语境填空",
+    "spell": "拼写解码",
+    "dictation_listen": "家长听写",
+    "dictation_final": "通关听写",
+    "victory": "错词急救+证书",
 }
-MEDAL_LABELS = {
-    "lower": ["看图", "归类", "故事", "破译", "终极"],
-    "upper": ["词义", "归类", "语境", "解码", "通关"],
-}
+
 PUZZLE_META = {
-    "first_letter": ("首字母启动", "把单词补完整"),
-    "missing": ("缺字母", "哪个字母被偷走了？"),
+    "first_letter": ("首字母拼写", "把单词补完整"),
+    "missing": ("缺字母", "补出被遮住的字母"),
     "scramble": ("字母乱队", "把字母重新排队"),
-    "fragments": ("单词碎片", "把碎片排成词组"),
+    "fragments": ("词组碎片", "把碎片排成词组"),
 }
-PUZZLE_CYCLE = ["first_letter", "missing", "fragments", "scramble"]
+PUZZLE_CYCLE = ["first_letter", "missing", "scramble", "fragments"]
+FUNCTION_WORDS = {"a", "an", "the", "or", "and", "of", "to", "in", "on", "at", "for", "with"}
 
-PH_RE = re.compile(r"\{([^{}]+)\}")
+PLACEHOLDER_RE = re.compile(r"\{([^{}]*)\}")
 
 
 class PlanError(Exception):
@@ -116,17 +165,73 @@ def first_letter(value: str) -> str:
     return value[:1].upper() if value else "?"
 
 
-def infer_band(stage: str) -> str:
-    stage = stage.strip()
-    lower_pat = r"(幼儿|学前|一年级|二年级|低年级|小学\s*[12]\s*年级|小学\s*[12]\b|grade\s*[12]\b)"
-    if re.search(lower_pat, stage, flags=re.I):
-        return "lower"
-    return "upper"
-
-
 def safe_filename(value: str) -> str:
-    cleaned = re.sub(r'[\\/:*?"<>|\r\n\t]+', "", value).strip(" .")
+    cleaned = re.sub(r'[\\/:*?"<>|\r\n\t]+', "", str(value)).strip(" .")
     return cleaned or "vocabulary"
+
+
+def balanced_chunks(items, cap):
+    """Split items into balanced pages, each no larger than cap."""
+    if not items:
+        return []
+    cap = max(1, int(cap))
+    n = len(items)
+    pages = math.ceil(n / cap)
+    base, extra = divmod(n, pages)
+    out, i = [], 0
+    for p in range(pages):
+        size = base + (1 if p < extra else 0)
+        out.append(list(items[i:i + size]))
+        i += size
+    return out
+
+
+def seeded_shuffle(items, label):
+    arr = list(items)
+    if len(arr) <= 1:
+        return arr
+    seed = int.from_bytes(hashlib.sha256(str(label).encode("utf-8")).digest()[:12], "big")
+    rng = random.Random(seed)
+    rng.shuffle(arr)
+    if arr == list(items):
+        arr = arr[1:] + arr[:1]
+    return arr
+
+
+def have_chunks(items):
+    return bool(items)
+
+
+# ---------------------------------------------------------------- icons / html bits
+def ico(symbol: str, cls: str = "ico") -> str:
+    return f'<svg class="{cls}" aria-hidden="true"><use href="#{symbol}"/></svg>'
+
+
+def icon_markup(kind, cls: str = "") -> str:
+    if kind[0] == "svg":
+        return ico(kind[1], ("ico " + cls).strip())
+    if kind[0] == "emoji":
+        return f'<span class="emoji-ico {cls}">{esc(kind[1])}</span>'
+    return f'<span class="mono-ico {cls}">{esc(kind[1])}</span>'
+
+
+def resolve_icon(spec, en: str):
+    if spec is None or str(spec).strip() == "":
+        key = en.strip().lower()
+        if key in BUILTIN_ICONS:
+            return ("svg", BUILTIN_ICONS[key])
+        return ("mono", first_letter(en))
+    s = str(spec).strip()
+    low = s.lower()
+    if s in ICON_IDS:
+        return ("svg", s)
+    if low in BUILTIN_ICONS:
+        return ("svg", BUILTIN_ICONS[low])
+    if low.startswith("i-"):
+        raise PlanError(f'"{en}" 的 icon 使用了不存在的内置图标 id "{s}"；可用内置图标：{", ".join(sorted(ICON_IDS))}')
+    if len(s) > 12:
+        raise PlanError(f'"{en}" 的 icon 应写单个 emoji 或内置图标 id，而不是长文本："{s}"')
+    return ("emoji", s)
 
 
 # ---------------------------------------------------------------- plan loading / validation
@@ -142,595 +247,425 @@ def load_plan(path: Path) -> dict:
     return raw
 
 
-def resolve_icon_spec(spec, word=None):
-    """Return ('svg', id) | ('emoji', text) | ('mono', letter)."""
-    if spec is None or str(spec).strip() == "":
-        if word and word["en"].lower() in BUILTIN_ICONS:
-            return ("svg", BUILTIN_ICONS[word["en"].lower()])
-        return ("mono", first_letter(word["en"] if word else "?"))
-    s = str(spec).strip()
-    if s in ICON_IDS:
-        return ("svg", s)
-    if s.lower() in BUILTIN_ICONS:
-        return ("svg", BUILTIN_ICONS[s.lower()])
-    if s.startswith("i-"):
-        raise PlanError(f"icon 使用了不存在的内置图标：{s}")
-    if len(s) > 12:
-        raise PlanError(f"icon 只能是内置图标 id、一个 emoji 或短标记，收到：{s!r}")
-    return ("emoji", s)
+def parse_days(raw_value):
+    if isinstance(raw_value, bool) or raw_value is None:
+        raise PlanError('缺少 "days"（学习周期天数，1–30 的整数）')
+    if isinstance(raw_value, int):
+        days = raw_value
+    elif isinstance(raw_value, float) and raw_value.is_integer():
+        days = int(raw_value)
+    elif isinstance(raw_value, str) and re.fullmatch(r"\s*\d+\s*", raw_value):
+        days = int(raw_value.strip())
+    else:
+        raise PlanError(f'"days" 必须是 1–30 的整数（学习周期天数），收到：{raw_value!r}')
+    if not (1 <= days <= 30):
+        raise PlanError(f'"days" 必须在 1–30 之间（收到 {days}）；长周期可以拆成多个阶段计划')
+    return days
 
 
-def normalize_plan(raw: dict):
-    warnings: list[str] = []
+def infer_band(stage: str, age: str, override=None) -> str:
+    if override is not None and str(override).strip():
+        key = str(override).strip().lower()
+        if key in BAND_ALIASES:
+            return BAND_ALIASES[key]
+        raise PlanError(f'"band" 只能是 preschool / lower / upper / secondary，收到：{override!r}')
+    stage_text = str(stage or "").strip()
+    if stage_text:
+        if re.search(r"(幼儿|学前|幼儿园|托班|小班|中班|大班|preschool|kindergarten)", stage_text, flags=re.I):
+            return "preschool"
+        if re.search(r"(初中|初[一二三]|高中|高[一二三]|七[年级上下]|八年级|九年级|junior|senior|middle\s*school|high\s*school)", stage_text, flags=re.I):
+            return "secondary"
+        if re.search(r"(一年级|二年级|低年级|小学\s*[12一二]\s*年级|grade\s*[12]\b)", stage_text, flags=re.I):
+            return "lower"
+        if re.search(r"(三年级|四年级|五年级|六年级|中年级|高年级|小学|grade\s*[3-6]\b)", stage_text, flags=re.I):
+            return "upper"
+    age_text = str(age or "").strip()
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", age_text)]
+    if nums:
+        avg = sum(nums) / len(nums)
+        if avg <= 5.5:
+            return "preschool"
+        if avg <= 8:
+            return "lower"
+        if avg <= 12.5:
+            return "upper"
+        return "secondary"
+    if not stage_text and not age_text:
+        raise PlanError('缺少 "stage" 或 "age"（学习阶段或年龄段，例如 "小学四年级上" / "9-10岁"）')
+    return "upper"
 
-    stage = norm_space(raw.get("stage", ""))
-    if not stage:
-        raise PlanError('缺少 "stage"，例如 "二年级上" 或 "小学五年级上"')
-    if len(stage) > 18:
-        raise PlanError('"stage" 太长（最多 18 个字符），请写短一些，例如 "五年级上"')
 
-    band = raw.get("band") or infer_band(stage)
-    band = str(band).strip().lower()
-    if band not in ("lower", "upper"):
-        raise PlanError('"band" 只能是 "lower" 或 "upper"')
+def validate_sentence(sentence: str, en: str):
+    if not sentence:
+        return
+    placeholders = PLACEHOLDER_RE.findall(sentence)
+    leftover = PLACEHOLDER_RE.sub("", sentence)
+    if "{" in leftover or "}" in leftover:
+        raise PlanError(f'"{en}" 的 sentence 占位符大括号不成对：{sentence}')
+    if len(placeholders) != 1 or placeholders[0].strip().lower() != en.lower():
+        raise PlanError(f'"{en}" 的 sentence 必须且只能包含一个占位符 {{{en}}}，收到：{sentence}')
+    clean = PLACEHOLDER_RE.sub("", sentence)
+    if "{" in clean or "}" in clean:
+        raise PlanError(f'"{en}" 的 sentence 占位符异常：{sentence}')
 
-    words_raw = raw.get("words")
-    if not isinstance(words_raw, list):
-        raise PlanError('"words" 必须是数组')
-    if not (5 <= len(words_raw) <= 12):
-        raise PlanError(f"一个 5 天周期支持 5–12 个单词/词组，当前 {len(words_raw)} 个。超过 12 个请拆成两轮生成。")
+
+def normalize_plan(raw: dict) -> dict:
+    warnings = []
+    stage_raw = raw.get("stage")
+    age_raw = raw.get("age")
+    stage_text = str(stage_raw).strip() if stage_raw not in (None, "") else ""
+    age_text = str(age_raw).strip() if age_raw not in (None, "") else ""
+    if not stage_text and not age_text:
+        raise PlanError('缺少 "stage" 或 "age"（学习阶段或年龄段，例如 "小学四年级上" / "9-10岁"）')
+    if not stage_text:
+        if isinstance(age_raw, (int, float)) and not isinstance(age_raw, bool):
+            display_stage = f"{age_raw}岁"
+        else:
+            display_stage = age_text
+    else:
+        display_stage = stage_text
+    if len(display_stage) > 24:
+        raise PlanError(f'阶段显示最多 24 个字符：{display_stage}')
+    band = infer_band(stage_text, age_text, raw.get("band"))
+    days = parse_days(raw.get("days"))
+
+    raw_words = raw.get("words")
+    if not isinstance(raw_words, list) or not raw_words:
+        raise PlanError('"words" 必须是至少包含 1 个单词或词组的列表')
+    if len(raw_words) > 60:
+        raise PlanError(f"一个计划最多支持 60 个词条（收到 {len(raw_words)} 个）；更多请拆成多份计划")
 
     words = []
-    lookup = {}
-    for i, item in enumerate(words_raw, 1):
-        if not isinstance(item, dict):
-            raise PlanError(f"words[{i}] 必须是对象")
-        en = norm_space(item.get("en", ""))
-        cn = norm_space(item.get("cn", ""))
-        cue = norm_space(item.get("cue", ""))
+    seen = {}
+    for i, entry in enumerate(raw_words):
+        if isinstance(entry, str):
+            entry = {"en": entry}
+        if not isinstance(entry, dict):
+            raise PlanError(f"words 第 {i + 1} 项必须是对象或字符串，收到：{entry!r}")
+        en = norm_space(entry.get("en", ""))
         if not en:
-            raise PlanError(f'words[{i}] 缺少 "en"')
-        if not cn:
-            raise PlanError(f'单词 "{en}" 缺少 "cn"（中文意思）')
-        if not cue:
-            raise PlanError(f'单词 "{en}" 缺少 "cue"（动作/用法提示）')
-        if len(en) > 36:
-            raise PlanError(f'"{en}" 太长（最多 36 个字符），请缩短或拆成两个词条')
-        if any(ch in en for ch in "{}<>"):
-            raise PlanError(f'"{en}" 不能包含花括号或尖括号')
-        if not re.search(r"[A-Za-z]", en):
-            raise PlanError(f'"{en}" 必须包含英文字母')
-        if en.lower() in lookup:
-            raise PlanError(f'单词重复："{en}"')
-        if text_units(en) > 28:
-            warnings.append(f'"{en}" 较长，Day 1 / Day 3 可能需要检查排版')
-        if text_units(cn) > 16:
-            warnings.append(f'"{en}" 的中文意思 "{cn}" 偏长，建议控制在 8 个汉字以内')
-        if text_units(cue) > (44 if band == "lower" else 54):
-            warnings.append(f'"{en}" 的 cue 偏长，卡片中可能显示不全，建议再精简')
+            raise PlanError(f"words 第 {i + 1} 项缺少 en")
+        if len(en) > 30:
+            raise PlanError(f'"{en}" 太长（上限 30 字符），请缩短或拆分')
+        if re.search(r"[{}<>]", en):
+            raise PlanError(f'"{en}" 不能包含 {{ }} < > 字符')
+        low = en.lower()
+        if low in seen:
+            raise PlanError(f"单词重复：{en}（与第 {seen[low] + 1} 项重复，忽略大小写）")
+        seen[low] = i
 
-        story_cn = norm_space(item.get("story_cn", "")) or cn
-        word = {
+        cn = norm_space(entry.get("cn", ""))
+        if not cn:
+            raise PlanError(f'"{en}" 缺少 "cn"；若用户只提供了英文列表，请由技能按学生阶段补写简洁中文意思后再生成')
+        if len(cn) > 30:
+            raise PlanError(f'"{en}" 的中文意思太长（上限 30 字符）：{cn}')
+
+        cue_raw = entry.get("cue")
+        cue = norm_space(cue_raw) if cue_raw not in (None, "") else ""
+        if not cue:
+            cue = "跟读 3 遍，记住样子" if band in LOW_BANDS else "朗读 3 遍，记住拼写"
+        if len(cue) > 80:
+            raise PlanError(f'"{en}" 的 cue 太长（上限 80 字符）')
+        if text_units(cue) > 34:
+            warnings.append(f'"{en}" 的 cue 偏长，卡片上可能换行：{cue}')
+
+        chunks_raw = entry.get("chunks")
+        if isinstance(chunks_raw, list):
+            chunks = "·".join(norm_space(x) for x in chunks_raw if str(x).strip())
+        else:
+            chunks = norm_space(chunks_raw) if chunks_raw not in (None, "") else ""
+        if len(chunks) > 40:
+            raise PlanError(f'"{en}" 的 chunks 太长（上限 40 字符）')
+
+        sentence = norm_space(entry.get("sentence", "")) if entry.get("sentence") not in (None, "") else ""
+        validate_sentence(sentence, en)
+        if len(sentence) > 220:
+            raise PlanError(f'"{en}" 的 sentence 太长（上限 220 字符）')
+        if sentence and len(sentence) > 150:
+            warnings.append(f'"{en}" 的 sentence 偏长，语境填空页可能拥挤：{sentence}')
+
+        puzzle_raw = entry.get("puzzle")
+        puzzle = str(puzzle_raw).strip().lower() if puzzle_raw not in (None, "") else None
+        tokens = en.split()
+        if puzzle is not None:
+            if puzzle not in PUZZLE_META:
+                raise PlanError(f'"{en}" 的 puzzle 只能是 first_letter / missing / scramble / fragments')
+            if puzzle == "scramble" and (len(tokens) > 1 or not (3 <= len(tokens[0]) <= 8)):
+                raise PlanError(f'"{en}" 不能使用 puzzle="scramble"：仅单个 3–8 字母单词可用，其余请用 first_letter / missing / fragments')
+            if puzzle == "fragments" and len(tokens) < 2:
+                raise PlanError(f'"{en}" 不能使用 puzzle="fragments"：仅词组（至少 2 个词）可用')
+
+        icon_kind = resolve_icon(entry.get("icon"), en)
+        fg, bg = PALETTE[i % len(PALETTE)]
+        words.append({
             "en": en,
             "cn": cn,
             "cue": cue,
-            "story_cn": story_cn,
-            "puzzle": item.get("puzzle"),
-        }
-        word["_icon"] = resolve_icon_spec(item.get("icon"), word)
-        if len(words) < len(PALETTE):
-            word["_color"], word["_soft"] = PALETTE[len(words)]
-        else:
-            word["_color"], word["_soft"] = PALETTE[len(words) % len(PALETTE)]
-        words.append(word)
-        lookup[en.lower()] = word
+            "chunks": chunks,
+            "sentence": sentence,
+            "puzzle": puzzle,
+            "icon": entry.get("icon"),
+            "_icon": icon_kind,
+            "_idx": i,
+            "_fg": fg,
+            "_bg": bg,
+        })
 
-    # ---- groups
-    groups_raw = raw.get("groups")
-    if not isinstance(groups_raw, list) or not (2 <= len(groups_raw) <= 4):
-        raise PlanError('"groups" 需要 2–4 个分类，每个分组包含 title、sub、words')
-    groups = []
-    seen_in_groups = set()
-    for gi, g in enumerate(groups_raw, 1):
-        if not isinstance(g, dict):
-            raise PlanError(f"groups[{gi}] 必须是对象")
-        title = norm_space(g.get("title", ""))
-        sub = norm_space(g.get("sub", ""))
-        if not title:
-            raise PlanError(f"groups[{gi}] 缺少 title")
-        if text_units(title) > 16:
-            warnings.append(f'分类标题 "{title}" 偏长，建议不超过 8 个汉字')
-        glist = g.get("words")
-        if not isinstance(glist, list) or not glist:
-            raise PlanError(f'分类 "{title}" 的 words 不能为空')
-        resolved = []
-        for ref in glist:
-            key = norm_space(ref).lower()
-            if key not in lookup:
-                raise PlanError(f'分类 "{title}" 里的 "{ref}" 不在 words 列表中')
-            if key in seen_in_groups:
-                raise PlanError(f'"{ref}" 在分组里出现了多次')
-            seen_in_groups.add(key)
-            resolved.append(lookup[key])
-        color = g.get("color") or GROUP_COLORS[(gi - 1) % len(GROUP_COLORS)]
-        if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
-            raise PlanError(f'分类 "{title}" 的 color 必须是 #RRGGBB')
-        groups.append({"title": title, "sub": sub, "words": resolved, "color": color})
-    missing_groups = [w["en"] for w in words if w["en"].lower() not in seen_in_groups]
-    if missing_groups:
-        raise PlanError("以下单词还没有分到 groups 里：" + "、".join(missing_groups))
-
-    # ---- story
-    story_raw = raw.get("story")
-    if isinstance(story_raw, dict):
-        scenes_raw = story_raw.get("scenes")
+    notes_raw = raw.get("notes", "")
+    if notes_raw is None:
+        notes = ""
+    elif isinstance(notes_raw, str):
+        notes = notes_raw.strip()
     else:
-        scenes_raw = story_raw
-    if not isinstance(scenes_raw, list) or not (3 <= len(scenes_raw) <= 6):
-        raise PlanError('"story" 需要 3–6 个场景（建议 5 个），每个场景 1–3 个空')
+        raise PlanError('"notes" 必须是字符串')
+    if len(notes) > 1000:
+        raise PlanError('"notes" 太长（上限 1000 字符）')
 
-    usage = {w["en"]: 0 for w in words}
-    scenes = []
-    for si, sc in enumerate(scenes_raw, 1):
-        if isinstance(sc, str):
-            text, icons_raw = sc, None
-        elif isinstance(sc, dict):
-            text, icons_raw = sc.get("text", ""), sc.get("icons")
-        else:
-            raise PlanError(f"story 第 {si} 个场景必须是字符串或对象")
-        if not isinstance(text, str) or not text.strip():
-            raise PlanError(f"story 第 {si} 个场景缺少 text")
-        tokens = [norm_space(t) for t in PH_RE.findall(text)]
-        if not (1 <= len(tokens) <= 3):
-            raise PlanError(f"story 第 {si} 个场景需要 1–3 个 {{单词}} 空位，当前 {len(tokens)} 个")
-        leftover = PH_RE.sub("", text)
-        if "{" in leftover or "}" in leftover:
-            raise PlanError(f"story 第 {si} 个场景有不成对的花括号：{text[:40]}…")
-        canonical = []
-        for tok in tokens:
-            key = tok.lower()
-            if key not in lookup:
-                raise PlanError(f'story 第 {si} 个场景的占位符 "{{{tok}}}" 不在 words 列表中')
-            canonical.append(lookup[key]["en"])
-            usage[lookup[key]["en"]] += 1
-        if icons_raw is None:
-            refs = []
-            for en in canonical:
-                if en not in refs:
-                    refs.append(en)
-            refs = refs[:2]
-        else:
-            if not isinstance(icons_raw, list) or len(icons_raw) > 2:
-                raise PlanError(f"story 第 {si} 个场景的 icons 最多 2 个")
-            refs = [norm_space(x) for x in icons_raw]
-        icon_kinds = []
-        for ref in refs:
-            key = ref.lower()
-            if key in lookup:
-                icon_kinds.append(lookup[key]["_icon"])
-            else:
-                icon_kinds.append(resolve_icon_spec(ref))
+    options_raw = raw.get("options") or {}
+    if not isinstance(options_raw, dict):
+        raise PlanError('"options" 必须是对象')
+    allowed_options = {"dictation", "tracing", "certificate"}
+    unknown = set(options_raw) - allowed_options
+    if unknown:
+        raise PlanError(f"未知 options 字段：{', '.join(sorted(unknown))}；可用：dictation / tracing / certificate")
+    for key, value in options_raw.items():
+        if not isinstance(value, bool):
+            raise PlanError(f"options.{key} 必须是 true 或 false")
+    dictation = options_raw.get("dictation", True)
+    tracing = options_raw.get("tracing", BANDS[band]["tracing"])
+    certificate = options_raw.get("certificate", True)
 
-        # build html: escape literals, inject blank units
-        parts = []
-        pos = 0
-        for m in PH_RE.finditer(text):
-            parts.append(esc(text[pos:m.start()]))
-            w = lookup[norm_space(m.group(1)).lower()]
-            width = max(30.0, min(42.0, 12.0 + 2.1 * len(w["en"])))
-            parts.append(
-                f'<span class="blank-unit"><span class="blank" style="width:{width:.1f}mm"></span>'
-                f'<span class="hint">（{esc(w["story_cn"])}）</span></span>'
-            )
-            pos = m.end()
-        parts.append(esc(text[pos:]))
-        scene_html = "".join(parts)
-        scenes.append({"html": scene_html, "icons": icon_kinds, "raw_len": len(text)})
-
-    unused = [en for en, c in usage.items() if c == 0]
-    if unused:
-        raise PlanError("以下单词没有出现在 story 里（每天必须覆盖全部单词）：" + "、".join(unused))
-    repeated = [en for en, c in usage.items() if c > 1]
-    if repeated:
-        warnings.append("story 里重复使用了：" + "、".join(repeated))
-    max_scene_len = 240 if len(scenes) <= 5 else 170
-    for si, sc in enumerate(scenes, 1):
-        if sc["raw_len"] > max_scene_len:
-            warnings.append(f"story 第 {si} 个场景较长（{sc['raw_len']} 字符），可能挤压排版，建议精简")
-
-    # ---- test order
-    all_en = [w["en"] for w in words]
-    if raw.get("test_order") is not None:
-        order_raw = raw.get("test_order")
-        if not isinstance(order_raw, list) or len(order_raw) != len(words):
-            raise PlanError("test_order 必须列出全部单词，且每个一次")
-        test_order = []
-        seen_order = set()
-        for ref in order_raw:
-            key = norm_space(ref).lower()
-            if key not in lookup:
-                raise PlanError(f'test_order 里的 "{ref}" 不在 words 列表中')
-            if key in seen_order:
-                raise PlanError(f'test_order 里 "{ref}" 出现了多次')
-            seen_order.add(key)
-            test_order.append(lookup[key])
-    else:
-        seed_src = stage + "|" + "|".join(all_en)
-        rng = random.Random(int(hashlib.sha1(seed_src.encode("utf-8")).hexdigest()[:8], 16))
-        order = [lookup[x.lower()] for x in all_en]
-        rng.shuffle(order)
-        if [x["en"] for x in order] == all_en and len(order) > 1:
-            order = order[1:] + order[:1]
-        test_order = order
-
-    # ---- Day 2 bank order (shuffled)
-    rng2 = random.Random(int(hashlib.sha1(("bank|" + stage + "|" + "|".join(all_en)).encode("utf-8")).hexdigest()[:8], 16))
-    bank_order = [lookup[x.lower()] for x in all_en]
-    rng2.shuffle(bank_order)
-    if [x["en"] for x in bank_order] == all_en and len(bank_order) > 1:
-        bank_order = bank_order[1:] + bank_order[:1]
+    provided_sentences = [bool(w["sentence"]) for w in words]
+    has_sentences = all(provided_sentences)
+    if any(provided_sentences) and not has_sentences:
+        missing = ", ".join(w["en"] for w in words if not w["sentence"])
+        warnings.append(f"部分词缺少 sentence（{missing}），语境填空页会被跳过")
 
     return {
-        "stage": stage,
+        "stage": display_stage,
         "band": band,
+        "days": days,
         "words": words,
-        "groups": groups,
-        "scenes": scenes,
-        "test_order": test_order,
-        "bank_order": bank_order,
+        "notes": notes,
+        "options": {
+            "dictation": dictation,
+            "tracing": tracing,
+            "certificate": certificate,
+        },
+        "has_sentences": has_sentences,
         "warnings": warnings,
     }
 
 
-# ---------------------------------------------------------------- icons / small html
-def ico(symbol: str, cls: str = "ico") -> str:
-    return f'<svg class="{cls}" aria-hidden="true"><use href="#{symbol}"/></svg>'
+# ---------------------------------------------------------------- exercise bodies
+def word_style(w) -> str:
+    return f"--wcolor:{w['_fg']};--wsoft:{w['_bg']};"
 
 
-def icon_markup(kind, svg_cls: str = "ico") -> str:
-    if kind[0] == "svg":
-        return ico(kind[1], svg_cls)
-    if kind[0] == "emoji":
-        return f'<span class="emoji-ico">{esc(kind[1])}</span>'
-    return f'<span class="mono-ico">{esc(kind[1])}</span>'
+def word_size_class(en: str) -> str:
+    u = text_units(en)
+    if u > 24:
+        return "w-xs"
+    if u > 18:
+        return "w-sm"
+    if u > 14:
+        return "w-md"
+    return ""
 
 
-def theme_style(day: int) -> str:
-    t = THEMES[day]
-    return (
-        f'--accent:{t["accent"]};--soft:{t["soft"]};--soft2:{t["soft2"]};--dark:{t["dark"]};'
-        f'--shadow:{t["shadow"]};--on:{t["on"]};--line:{t["line"]};'
-    )
+def gap_span() -> str:
+    return '<i class="pz-gap"></i>'
 
 
-def header(day: int) -> str:
-    steps = "".join(
-        f'<span class="step {"done" if i < day else ("current" if i == day else "")}">{i}</span>'
-        for i in range(1, 6)
-    )
-    return f'''
-    <div class="topbar">
-      <div class="brand">
-        <div class="logo">{ico("i-bolt", "logo-ico")}</div>
-        <div>
-          <div class="brand-en">WORD ENERGY</div>
-          <div class="brand-cn">单词能量站</div>
-        </div>
-      </div>
-      <div class="steps">{steps}</div>
-      <div class="meta">姓名<span class="fill w-name"></span>日期<span class="fill w-date"></span>第<span class="fill w-round"></span>轮</div>
-    </div>'''
-
-
-def hero(day: int, title: str, subtitle_items, tip: str, stage: str, band: str) -> str:
-    sep = '<span class="sep"></span>'
-    sub = sep.join(f"<span>{esc(x)}</span>" for x in subtitle_items)
-    label = "能量仔说" if band == "lower" else "今日提示"
-    mascot = ico("mascot", "mascot") if band == "lower" else ""
-    return f'''
-    <div class="hero">
-      <div class="day-stamp"><span class="d">DAY</span><span class="n">{day}</span></div>
-      <div class="hero-text">
-        <h1>{esc(title)}<span class="stage-tag">{esc(stage)}</span></h1>
-        <div class="subtitle">{sub}</div>
-      </div>
-      <div class="tip">
-        {mascot}
-        <div class="tip-text"><b>{label}</b>{esc(tip)}</div>
-      </div>
-    </div>'''
-
-
-def footer(n: int, band: str) -> str:
-    cells = "".join(
-        f'<div class="cell"><span>{i}</span>{ico("i-bolt", "cell-bolt")}</div>'
-        for i in range(1, n + 1)
-    )
-    title = "今日能量条" if band == "lower" else "今日进度"
-    many = " cells-many" if n >= 11 else ""
-    return f'''
-    <div class="energy-footer{many}">
-      <div class="ef-title"><b>{title}</b><span>完成 1 个词，涂亮 1 格</span></div>
-      <div class="ef-cells">{cells}</div>
-      <div class="ef-sign">家长签字<span class="sig"></span></div>
-    </div>'''
-
-
-def page(day: int, hero_html: str, main_html: str, plan: dict) -> str:
-    n = len(plan["words"])
-    density = "n-dense" if n >= 11 else ("n-sparse" if n <= 6 else "n-normal")
-    return f'''
-  <section class="page d{day} band-{plan["band"]} {density}" style="{theme_style(day)}">
-    {header(day)}
-    {hero_html}
-    <div class="main">{main_html}</div>
-    {footer(n, plan["band"])}
-  </section>'''
-
-
-def bank_chips(words_list: list) -> str:
-    n = len(words_list)
-    if n <= 8:
-        per_row = (n + 1) // 2
-    elif n <= 10:
-        per_row = 5
-    else:
-        per_row = 4
-    rows = []
-    for start in range(0, n, per_row):
-        row = "".join(
-            f'<span class="chip-word" style="--wc:{w["_color"]}"><i></i>{esc(w["en"])}</span>'
-            for w in words_list[start:start + per_row]
-        )
-        rows.append(f'<div class="chip-row">{row}</div>')
-    return "".join(rows)
-
-
-def bank_block(words_list: list, hint: str) -> str:
-    return f'''
-    <div class="bank">
-      <div class="bank-head">
-        <span class="bank-title">{ico("i-bolt", "bt-ico")}单词银行</span>
-        <span class="bank-hint">{esc(hint)}</span>
-      </div>
-      <div class="bank-chips">{bank_chips(words_list)}</div>
-    </div>'''
-
-
-def bonus_card(day: int, band: str) -> str:
-    if day == 1:
-        kicker = "能量仔加油站" if band == "lower" else "记忆小提示"
-        text = ("读完 3 遍再描红，手、口、眼一起动，记得更牢！"
-                if band == "lower" else "先读准，再记用法，最后独立写一遍——三步记牢一个词。")
-    elif day == 4:
-        kicker = "能量补给站" if band == "lower" else "复盘小提示"
-        text = ("全部开锁后，按顺序大声读一遍，边读边做动作！"
-                if band == "lower" else "全部开锁后，按顺序大声读一遍，边读边想词义和用法。")
-    else:
-        kicker = "检查小口诀" if band == "lower" else "检查提示"
-        text = ("看中文 → 想读音 → 写单词 → 拼读检查。"
-                if band == "lower" else "看中文 → 想词形 → 写答案 → 查拼写和搭配。")
-    return f'''
-      <div class="bonus-card">
-        <div class="wc-icon">{ico("i-bolt")}</div>
-        <div class="wc-body">
-          <div class="bonus-kicker">{kicker}</div>
-          <div class="bonus-text">{text}</div>
-        </div>
-      </div>'''
-
-
-# ---------------------------------------------------------------- day 1
-def build_day1(plan: dict) -> str:
-    band, n, stage = plan["band"], len(plan["words"]), plan["stage"]
-    cards = []
-    for w in plan["words"]:
-        if band == "lower":
-            practice = f'<div class="wc-trace"><span class="trace-tag">描 1 遍</span><span class="trace-word">{esc(w["en"])}</span></div>'
+def mask_first_letter(en: str) -> str:
+    parts = []
+    for tok in en.split():
+        if len(tok) <= 2 or tok.lower() in FUNCTION_WORDS:
+            parts.append(esc(tok))
         else:
-            practice = '<div class="wc-trace"><span class="trace-tag">写 1 遍</span><span class="trace-blank"></span></div>'
+            parts.append(esc(tok[0]) + gap_span() * (len(tok) - 1))
+    return "&nbsp;&nbsp;".join(parts)
+
+
+def chunks_markup(chunks: str) -> str:
+    if not chunks:
+        return ""
+    parts = [p.strip() for p in re.split(r"[·|/]", chunks) if p.strip()]
+    if len(parts) <= 1:
+        return f'<div class="lc-chunks"><span class="chunk">{esc(chunks)}</span></div>'
+    inner = '<span class="chunk-dot">·</span>'.join(f'<span class="chunk">{esc(p)}</span>' for p in parts)
+    return f'<div class="lc-chunks">{inner}</div>'
+
+
+def learn_body(words, band: str, tracing: bool) -> str:
+    cards = []
+    for w in words:
+        word_cls = word_size_class(w["en"])
+        trace_html = ""
+        if tracing:
+            trace_html = (
+                f'<div class="lc-trace"><span class="trace-tag">描 1 遍</span>'
+                f'<span class="trace-word {word_cls}">{esc(w["en"])}</span></div>'
+            )
         cards.append(f'''
-      <div class="word-card" style="--wc:{w["_color"]};--wsoft:{w["_soft"]}">
-        <div class="wc-icon">{icon_markup(w["_icon"])}</div>
-        <div class="wc-body">
-          <div class="wc-top">
-            <div class="wc-word">{esc(w["en"])}</div>
+      <div class="learn-card" style="{word_style(w)}">
+        <div class="lc-icon">{icon_markup(w["_icon"])}</div>
+        <div class="lc-body">
+          <div class="lc-top">
+            <div class="lc-word {word_cls}">{esc(w["en"])}</div>
             <div class="read3"><span class="lbl">读 3 遍</span><span class="dots"><i></i><i></i><i></i></span></div>
           </div>
-          <div class="wc-sub"><span class="wc-cn">{esc(w["cn"])}</span><span class="wc-act">{esc(w["cue"])}</span></div>
-          {practice}
+          {chunks_markup(w["chunks"])}
+          <div class="lc-sub"><span class="lc-cn">{esc(w["cn"])}</span><span class="lc-cue">{esc(w["cue"])}</span></div>
+          {trace_html}
+          <div class="lc-write"><span class="trace-tag">写 1 遍</span><span class="write-line"></span></div>
         </div>
       </div>''')
-    if n % 2 == 1:
-        cards.append(bonus_card(1, band))
-    rows = (n + 1) // 2
-    if band == "lower":
-        sub = ["看图标猜意思", "做动作记单词", "读 3 遍", "描 1 遍"]
-        tip = "先让眼睛、嘴巴和手一起动起来！每张卡片读完 3 遍，再把灰字描 1 遍。"
-    else:
-        sub = ["看词义和用法", "读 3 遍", "写 1 遍", "圈出难词"]
-        tip = "先读准每个词，再记词义和用法。读完 3 遍后，在横线上独立写 1 遍。"
-    h = hero(1, DAY_TITLES[band][0], sub, tip, stage, band)
-    main = f'<div class="d1-grid" style="grid-template-rows:repeat({rows},1fr)">{"".join(cards)}</div>'
-    return page(1, h, main, plan)
+    return f'<div class="learn-grid">{"".join(cards)}</div>'
 
 
-# ---------------------------------------------------------------- day 2
-def build_day2(plan: dict) -> str:
-    band, n, stage, words = plan["band"], len(plan["words"]), plan["stage"], plan["words"]
-    bank = bank_block(plan["bank_order"], "先大声读一遍；每用掉一个词，就在词上画一条斜线。")
-
-    def slot(w):
-        first = next((ch for ch in w["en"] if ch.isalpha()), w["en"][:1])
-        return f'''
-        <div class="slot" style="--wc:{w["_color"]};--wsoft:{w["_soft"]}">
-          <div class="slot-icon">{icon_markup(w["_icon"])}</div>
-          <div class="slot-body">
-            <div class="slot-cn">{esc(w["cn"])}</div>
-            <div class="write-row"><span class="letter-box">{esc(first)}</span><span class="write-line"></span></div>
+def recall_body(words, start_no: int, hint: bool) -> str:
+    items = []
+    for off, w in enumerate(words):
+        no = start_no + off
+        hint_html = f'<div class="ri-hint">{mask_first_letter(w["en"])}</div>' if hint else ""
+        items.append(f'''
+      <div class="recall-item">
+        <div class="ri-head">
+          <span class="ri-no">{no:02d}</span>
+          <div class="ri-prompt">
+            <span class="ri-cn">{esc(w["cn"])}</span>
+            {hint_html}
           </div>
-        </div>'''
-
-    def bin_html(g, style=""):
-        slots = "".join(slot(w) for w in g["words"])
-        return f'''
-      <div class="bin"{style}>
-        <div class="bin-head" style="--bin:{g["color"]}">
-          <div class="bh-ico">{ico("i-bolt")}</div>
-          <div class="bh-text"><b>{esc(g["title"])}</b><span>{esc(g["sub"])}</span></div>
-          <div class="bh-count">{len(g["words"])} 个</div>
+          <span class="ri-check" aria-hidden="true"></span>
         </div>
-        <div class="bin-body">{slots}</div>
-      </div>'''
+        <div class="ri-lines"><div class="ri-line"></div></div>
+      </div>''')
+    return f'<div class="recall-grid">{"".join(items)}</div>'
 
-    groups = plan["groups"]
-    if len(groups) == 2:
-        bins_html = f'<div class="d2-bins bins-2">{"".join(bin_html(g) for g in groups)}</div>'
-    elif len(groups) == 4:
-        bins_html = f'<div class="d2-bins bins-4">{"".join(bin_html(g) for g in groups)}</div>'
-    else:
-        main_idx = max(range(3), key=lambda i: len(groups[i]["words"]))
-        left = groups[main_idx]
-        rest = [g for i, g in enumerate(groups) if i != main_idx]
-        right = "".join(bin_html(g, f' style="flex:{len(g["words"])}"') for g in rest)
-        bins_html = f'''
-    <div class="d2-bins bins-3">
-      {bin_html(left)}
-      <div class="bin-col">{right}</div>
-    </div>'''
 
-    if band == "lower":
-        quick_title, quick_sub = "30 秒闪电复述", "家长指，孩子读"
-        steps = [
-            f"遮住银行，按舱位顺序读 {n} 个词",
-            "倒着从后往前再读一遍",
-            "打乱顺序，指哪个读哪个",
-        ]
-    else:
-        quick_title, quick_sub = "30 秒快速复述", "家长指，孩子读"
-        steps = [
-            f"遮住银行，按分类顺序读 {n} 个词",
-            "倒着从后往前再读一遍",
-            "打乱顺序，指哪个读哪个",
-        ]
-    step_html = "".join(
-        f'<div class="q-step"><span class="cb"></span><em>{i}</em>{esc(s)}</div>'
-        for i, s in enumerate(steps, 1)
+def dictation_body(words, start_no: int) -> str:
+    items = []
+    for off, w in enumerate(words):
+        no = start_no + off
+        items.append(f'''
+      <div class="recall-item dict-item">
+        <div class="ri-head">
+          <span class="ri-no">{no:02d}</span>
+          <div class="di-prompt">写下听到的单词或词组</div>
+          <span class="ri-check" aria-hidden="true"></span>
+        </div>
+        <div class="ri-lines"><div class="ri-line"></div></div>
+      </div>''')
+    return f'<div class="recall-grid">{"".join(items)}</div>'
+
+
+def bank_block(wordlist, hint: str) -> str:
+    chips = "".join(
+        f'<span class="chip-word" style="--wc:{w["_fg"]}"><i></i>{esc(w["en"])}</span>'
+        for w in wordlist
     )
-    quick = f'''
-    <div class="d2-quick">
-      <div class="q-title">
-        <div class="qb">{ico("i-bolt")}</div>
-        <div><b>{quick_title}</b><span>{quick_sub}</span></div>
-      </div>
-      <div class="q-steps">{step_html}</div>
-    </div>'''
-
-    sub = ["先读单词银行", "按意思送词归队", "首字母帮忙", "闪电复述" if band == "lower" else "快速复述"]
-    if band == "lower":
-        tip = f"{n} 个词混在一起啦！看图标和中文，把它们送回 {len(groups)} 个能量舱，每个舱位写 1 个词。"
-    else:
-        tip = f"{n} 个词混在一起啦！按词义或用法把它们送回 {len(groups)} 个分类舱，每个舱位写 1 个词。"
-    h = hero(2, DAY_TITLES[band][1], sub, tip, stage, band)
-    return page(2, h, bank + bins_html + quick, plan)
-
-
-# ---------------------------------------------------------------- day 3
-def build_day3(plan: dict) -> str:
-    band, n, stage, words = plan["band"], len(plan["words"]), plan["stage"], plan["words"]
-    bank_list = sorted(words, key=lambda w: w["en"].lower())
-    chips = bank_chips(bank_list)
-    bank = f'''
+    return f'''
     <div class="bank">
       <div class="bank-head">
-        <span class="bank-title">{ico("i-bolt", "bt-ico")}单词工具箱</span>
-        <span class="bank-hint">按字母排队，不是故事顺序哦！用掉一个，划掉一个。</span>
+        <span class="bank-title">{ico("i-bolt")}单词银行</span>
+        <span class="bank-hint">{esc(hint)}</span>
       </div>
       <div class="bank-chips">{chips}</div>
     </div>'''
 
-    rows = []
-    for i, sc in enumerate(plan["scenes"], 1):
-        pics = "".join(
-            f'<span class="pic-chip">{icon_markup(kind, "pic-ico")}</span>'
-            for kind in sc["icons"]
-        )
-        rows.append(f'''
-      <div class="story-row">
-        <div class="scene-pic"><span class="scene-no">{i}</span>{pics}</div>
-        <div class="story-text">{sc["html"]}</div>
+
+def match_body(words, band: str, label: str) -> str:
+    bank_words = seeded_shuffle(words, label + ":bank")
+    item_words = seeded_shuffle(words, label + ":items")
+    bank = bank_block(bank_words, "先读一遍单词银行，再选词写到对应的中文旁。")
+    items = []
+    for i, w in enumerate(item_words):
+        items.append(f'''
+      <div class="recall-item">
+        <div class="ri-head">
+          <span class="ri-no">{i + 1:02d}</span>
+          <div class="ri-prompt"><span class="ri-cn">{esc(w["cn"])}</span></div>
+          <span class="ri-check" aria-hidden="true"></span>
+        </div>
+        <div class="ri-lines"><div class="ri-line"></div></div>
       </div>''')
-
-    if band == "lower":
-        rs_extra = f'<b>终极挑战：</b>合上讲，故事里夹进 {n} 个英文词！'
-        steps = ["自己小声读一遍", "大声读给家长听", "遮住工具箱再读一遍"]
-        sub = ["读情境故事", "从工具箱选词", f"{n} 词进故事", "朗读三连击"]
-        tip = f"把 {n} 个词放进故事里，每空填一个词或词组，填完大声读一读。"
-    else:
-        rs_extra = "<b>进阶挑战：</b>合上讲，用 3 个词各说一句话！"
-        steps = ["自己默读一遍", "大声读一遍", "遮住工具箱再读一遍"]
-        sub = ["读情境短文", "从工具箱选词", f"{n} 词进语境", "朗读三连击"]
-        tip = f"把 {n} 个词放回语境里，每空填一个词或词组，填完通读并检查拼写。"
-    step_html = "".join(
-        f'<div class="rs-item"><span class="cb"></span><em>{i}</em>{esc(s)}</div>'
-        for i, s in enumerate(steps, 1)
-    )
-    read = f'''
-    <div class="read-strip">
-      <div class="rs-title"><b>朗读三连击</b><span>读一次，打一个勾</span></div>
-      <div class="rs-items">{step_html}</div>
-      <div class="rs-extra">{rs_extra}</div>
-    </div>'''
-    h = hero(3, DAY_TITLES[band][2], sub, tip, stage, band)
-    return page(3, h, bank + f'<div class="story-list scenes-{len(plan["scenes"])}">{"".join(rows)}</div>' + read, plan)
+    return f'<div class="exercise-wrap">{bank}<div class="recall-grid">{"".join(items)}</div></div>'
 
 
-# ---------------------------------------------------------------- day 4
-def _gap() -> str:
-    return '<span class="gap"></span>'
+def render_sentence(sentence: str, cn: str) -> str:
+    out = []
+    for part in re.split(r"(\{[^{}]*\})", sentence):
+        if part.startswith("{") and part.endswith("}"):
+            out.append(f'<span class="blank"></span><span class="ci-hint">（{esc(cn)}）</span>')
+        elif part:
+            out.append(esc(part))
+    return "".join(out)
 
 
-FUNCTION_WORDS = {"a", "an", "the", "or", "and", "of", "to", "in", "on", "at", "for", "with"}
+def context_body(words, band: str, plan_seed: str, day: int, include_bank: bool) -> str:
+    label = ",".join(w["en"] for w in words)
+    ordered = seeded_shuffle(words, f"{plan_seed}:{day}:context:{label}")
+    rows = []
+    for i, w in enumerate(ordered):
+        icon_html = ""
+        if band in LOW_BANDS:
+            icon_html = f'<div class="ci-icon" style="{word_style(w)}">{icon_markup(w["_icon"])}</div>'
+        rows.append(f'''
+      <div class="context-item">
+        <span class="ci-no">{i + 1:02d}</span>
+        {icon_html}
+        <div class="ci-text">{render_sentence(w["sentence"], w["cn"])}</div>
+      </div>''')
+    bank = ""
+    if include_bank:
+        bank_words = seeded_shuffle(words, f"{plan_seed}:{day}:context-bank:{label}")
+        bank = bank_block(bank_words, "下面的词会用到；先读一遍，再填空。")
+    return f'<div class="exercise-wrap">{bank}<div class="context-list">{"".join(rows)}</div></div>'
 
 
-def _first_letter_puzzle(en: str):
-    tokens = en.split()
-    parts = []
-    est = 0
-    for tok in tokens:
-        if len(tok) <= 2 or tok.lower() in FUNCTION_WORDS:
-            parts.append(esc(tok))
-            est += 13 * len(tok)
-        else:
-            parts.append(esc(tok[0]) + _gap() * (len(tok) - 1))
-            est += 12 + (len(tok) - 1) * 17 + 4
-    html_out = "&nbsp;&nbsp;".join(parts)
-    return html_out, est
+def _puzzle_seed(plan_seed: str, day: int, en: str) -> int:
+    digest = hashlib.sha256(f"{plan_seed}:{day}:{en}".encode("utf-8")).hexdigest()
+    return int(digest[:12], 16)
 
 
-def _missing_puzzle(en: str, seed: int):
+def allowed_puzzles(w) -> list:
+    tokens = w["en"].split()
+    if len(tokens) > 1:
+        return ["first_letter", "missing", "fragments"]
+    allowed = ["first_letter", "missing"]
+    if 3 <= len(tokens[0]) <= 8:
+        allowed.append("scramble")
+    return allowed
+
+
+def first_letter_puzzle(en: str) -> str:
+    return mask_first_letter(en)
+
+
+def missing_puzzle(en: str, seed: int) -> str:
     tokens = en.split()
     idx = next((j for j, t in enumerate(tokens) if len(t) >= 3), None)
     if idx is None:
         idx = next((j for j, t in enumerate(tokens) if len(t) >= 2), None)
     if idx is None:
-        return _first_letter_puzzle(en)
+        return first_letter_puzzle(en)
     tok = tokens[idx]
     alpha_pos = [k for k, ch in enumerate(tok) if ch.isalpha() and k > 0]
     vowel_pos = [k for k in alpha_pos if tok[k].lower() in "aeiou"]
     cand = vowel_pos or alpha_pos or [k for k, ch in enumerate(tok) if ch.isalpha()]
     hide = cand[seed % len(cand)]
-    shown = esc(tok[:hide]) + _gap() + esc(tok[hide + 1:])
+    shown = esc(tok[:hide]) + gap_span() + esc(tok[hide + 1:])
     out_tokens = tokens[:idx] + [shown] + tokens[idx + 1:]
-    return " ".join(out_tokens), len(en) * 11 + 16
+    return " ".join(out_tokens)
 
 
-def _scramble_puzzle(en: str, seed: int):
+def scramble_puzzle(en: str, seed: int):
     token = en.split()[0]
     rng = random.Random(seed)
     chars = list(token)
     arr = chars[:]
-    for _ in range(20):
+    for _ in range(30):
         rng.shuffle(arr)
         if arr != chars:
             break
@@ -738,11 +673,10 @@ def _scramble_puzzle(en: str, seed: int):
         arr = chars[::-1]
     if arr == chars:
         return None
-    html_out = " ".join(esc(ch) for ch in arr)
-    return html_out, len(token) * 12 + 14
+    return "".join(f'<span class="pz-char">{esc(ch)}</span>' for ch in arr)
 
 
-def _fragments_puzzle(en: str, seed: int):
+def fragments_puzzle(en: str, seed: int) -> str:
     tokens = en.split()
     rng = random.Random(seed)
     arr = tokens[:]
@@ -754,256 +688,598 @@ def _fragments_puzzle(en: str, seed: int):
     parts = []
     for i, tok in enumerate(arr):
         if i:
-            parts.append('<span class="frag-sep">+</span>')
-        parts.append(f'<span class="frag">{esc(tok)}</span>')
-    est = sum(len(t) * 8 + 22 for t in tokens) + (len(tokens) - 1) * 14
-    return "".join(parts), est, len(tokens)
+            parts.append('<span class="pz-sep">+</span>')
+        parts.append(f'<span class="pz-frag">{esc(tok)}</span>')
+    return "".join(parts)
 
 
-def build_puzzles(words: list) -> list:
-    counts = {k: 0 for k in PUZZLE_META}
-    result = []
-    for i, w in enumerate(words):
-        en = w["en"]
-        tokens = en.split()
-        is_phrase = len(tokens) > 1
-        # allowed puzzle types for this shape
-        allowed = ["first_letter", "missing", "fragments"] if is_phrase else ["first_letter", "missing"]
-        if not is_phrase and len(tokens[0]) >= 3:
-            allowed.append("scramble")
-        explicit = w.get("puzzle")
-        if explicit is not None:
-            explicit = str(explicit).strip().lower()
-            if explicit not in PUZZLE_META:
-                raise PlanError(f'"{en}" 的 puzzle 只能是 first_letter / missing / scramble / fragments')
-            if explicit not in allowed:
-                shape = "词组" if is_phrase else "单个单词"
-                raise PlanError(f'"{en}" 是{shape}，不能使用 puzzle="{explicit}"')
-            typ = explicit
+def make_puzzle(w, day: int, plan_seed: str, counts: dict, idx: int) -> dict:
+    allowed = allowed_puzzles(w)
+    explicit = w.get("puzzle")
+    if explicit:
+        typ = explicit
+    else:
+        desired = PUZZLE_CYCLE[(idx + day) % len(PUZZLE_CYCLE)]
+        if desired in allowed and counts[desired] <= min(counts[a] for a in allowed):
+            typ = desired
         else:
-            desired = PUZZLE_CYCLE[i % len(PUZZLE_CYCLE)]
-            if desired in allowed:
-                min_count = min(counts[a] for a in allowed)
-                typ = desired if counts[desired] <= min_count else min(allowed, key=lambda t: (counts[t], allowed.index(t)))
-            else:
-                typ = min(allowed, key=lambda t: (counts[t], allowed.index(t)))
-
-        seed = 31 + i * 17
-        classes = []
-        wrap = False
-        if typ == "first_letter":
-            puzzle_html, est = _first_letter_puzzle(en)
-            if est > 330:
-                classes.append("tiny")
-            elif est > 280:
-                classes.append("small")
-        elif typ == "missing":
-            puzzle_html, est = _missing_puzzle(en, seed)
-            if len(en) > 30:
-                classes.append("tiny")
-            elif len(en) > 22:
-                classes.append("small")
-        elif typ == "scramble":
-            res = _scramble_puzzle(en, seed)
-            if res is None:
-                typ = "missing"
-                puzzle_html, est = _missing_puzzle(en, seed)
-            else:
-                puzzle_html, est = res
-                if est > 230:
-                    classes.append("tiny")
-                elif est > 170:
-                    classes.append("small")
-        else:  # fragments
-            puzzle_html, est, ntok = _fragments_puzzle(en, seed)
-            if ntok >= 4 or est > 310:
-                wrap = True
-            if est > 380:
-                classes.append("tiny")
-            elif est > 270:
-                classes.append("small")
-
-        counts[typ] = counts.get(typ, 0) + 1
-        type_name, hint = PUZZLE_META[typ]
-        if typ == "first_letter":
-            hint = "把每个词补完整" if is_phrase else "把单词补完整"
-        cls_list = ["puzzle"] + classes + (["wrap"] if wrap else [])
-        result.append({
-            "word": w,
-            "type": typ,
-            "type_name": type_name,
-            "hint": hint,
-            "html": puzzle_html,
-            "class": " ".join(cls_list),
-        })
-    return result
+            typ = min(allowed, key=lambda a: (counts[a], allowed.index(a)))
+    counts[typ] = counts.get(typ, 0) + 1
+    seed = _puzzle_seed(plan_seed, day, w["en"])
+    if typ == "first_letter":
+        markup = first_letter_puzzle(w["en"])
+    elif typ == "missing":
+        markup = missing_puzzle(w["en"], seed)
+    elif typ == "scramble":
+        markup = scramble_puzzle(w["en"], seed)
+        if markup is None:
+            typ = "missing"
+            markup = missing_puzzle(w["en"], seed)
+    else:
+        markup = fragments_puzzle(w["en"], seed)
+    type_name, hint = PUZZLE_META[typ]
+    if typ == "first_letter":
+        hint = "把每个词补完整" if len(w["en"].split()) > 1 else "把单词补完整"
+    return {"type": typ, "type_name": type_name, "hint": hint, "html": markup}
 
 
-def build_day4(plan: dict) -> str:
-    band, n, stage = plan["band"], len(plan["words"]), plan["stage"]
-    puzzles = build_puzzles(plan["words"])
-    cards = []
-    for i, pz in enumerate(puzzles, 1):
-        w = pz["word"]
-        cards.append(f'''
-      <div class="lock-card" style="--wc:{w["_color"]};--wsoft:{w["_soft"]}">
-        <div class="lock-top">
-          <div class="lock-ico">{ico("i-bolt")}</div>
-          <div class="lock-no">LOCK {i:02d}</div>
-          <div class="lock-type">{esc(pz["type_name"])}</div>
+def spell_body(words, band: str, day: int, plan_seed: str) -> str:
+    label = ",".join(w["en"] for w in words)
+    ordered = seeded_shuffle(words, f"{plan_seed}:{day}:spell-order:{label}")
+    counts = {k: 0 for k in PUZZLE_META}
+    items = []
+    for i, w in enumerate(ordered):
+        pz = make_puzzle(w, day, plan_seed, counts, i)
+        items.append(f'''
+      <div class="spell-item" style="{word_style(w)}">
+        <div class="sp-head">
+          <span class="ri-no">{i + 1:02d}</span>
+          <span class="si-cn">{esc(w["cn"])}</span>
+          <span class="si-type">{esc(pz["type_name"])}</span>
         </div>
-        <div class="lock-clue"><span class="lock-cn">{esc(w["cn"])}</span><span class="lock-tag">{esc(pz["hint"])}</span></div>
-        <div class="{pz["class"]}">{pz["html"]}</div>
-        <div class="answer-row"><span class="ans-label">完整答案</span><span class="ans-line"></span></div>
+        <div class="si-puzzle">{pz["html"]}</div>
+        <div class="si-answer"><span>完整答案</span><span class="line"></span></div>
       </div>''')
-    if n % 2 == 1:
-        cards.append(bonus_card(4, band))
-    rows = (n + 1) // 2
-
-    if band == "lower":
-        rule1 = f"按 1 → {n} 大声读出 {n} 个词，边读边做动作，读对一题涂亮 1 格能量条。"
-    else:
-        rule1 = f"按 1 → {n} 大声读出 {n} 个词，边读边想词义，读对一题涂亮 1 格进度条。"
-    rule = f'''
-    <div class="d4-rule">
-      <div class="rule-title">
-        <div class="rb">{ico("i-bolt")}</div>
-        <div><b>开锁口令</b><span>破完 {n} 道锁，再闯最后一关</span></div>
-      </div>
-      <div class="rule-text">
-        <div class="row"><span class="cb"></span><span><em>1</em> {esc(rule1)}</span></div>
-        <div class="row"><span class="cb"></span><span><em>2</em> 写完先对照 Day 1 自查：错词用红笔圈出来，大声读 3 遍，再重新拼一次。</span></div>
-      </div>
-    </div>'''
-    sub = [f"{n} 把单词密码锁", "乱队 · 缺字母 · 碎片", "全部开锁才算赢"]
-    if band == "lower":
-        tip = "每把锁的答案都要写完整的单词或词组！先看中文线索，再动脑筋把密码拼回来。"
-    else:
-        tip = "每把锁的答案都要写完整的单词或词组。先看中文线索，再根据字母或词块把答案拼回来。"
-    h = hero(4, DAY_TITLES[band][3], sub, tip, stage, band)
-    main = f'<div class="d4-grid" style="grid-template-rows:repeat({rows},1fr)">{"".join(cards)}</div>' + rule
-    return page(4, h, main, plan)
+    return f'<div class="spell-grid">{"".join(items)}</div>'
 
 
-# ---------------------------------------------------------------- day 5
-def build_day5(plan: dict) -> str:
-    band, n, stage = plan["band"], len(plan["words"]), plan["stage"]
+def error_box_html() -> str:
     cards = []
-    for i, w in enumerate(plan["test_order"], 1):
-        cards.append(f'''
-      <div class="test-item">
-        <div class="ti-head"><span class="ti-no">{i:02d}</span><span class="ti-cn">{esc(w["cn"])}</span><span class="ti-check"></span></div>
-        <div class="ti-line"></div>
+    for _ in range(4):
+        cards.append('''
+      <div class="error-card">
+        <div class="error-row"><span class="er-label">错词</span><span class="line"></span><span class="er-read">读3遍<i></i><i></i><i></i></span></div>
+        <div class="error-row"><span class="er-label">订正 1</span><span class="line"></span></div>
+        <div class="error-row"><span class="er-label">订正 2</span><span class="line"></span></div>
+        <div class="error-row"><span class="er-label">重默</span><span class="line"></span></div>
       </div>''')
-    if n % 2 == 1:
-        kicker = "检查小口诀" if band == "lower" else "检查提示"
-        text = ("看中文 → 想读音 → 写单词 → 拼读检查。"
-                if band == "lower" else "看中文 → 想词形 → 写答案 → 查拼写和搭配。")
-        cards.append(f'<div class="test-item bonus-test"><div class="bonus-kicker">{kicker}</div><div class="bonus-text">{text}</div></div>')
-    note = (f"不翻看前面几页！独立写完 {n} 个词，再自己拼读检查一遍。"
-            if band == "lower" else f"不翻看前面几页！独立写完 {n} 个词，再检查拼写和词形。")
-    test_panel = f'''
-    <div class="test-panel">
-      <div class="sec-head">
-        <span class="sec-no">{ico("i-bolt")}第一关</span>
-        <span class="sec-title">看中文 · 写英文</span>
-        <span class="sec-note">{esc(note)}</span>
+    return f'''
+    <div class="error-box">
+      <div class="error-head">
+        <span class="error-title">{ico("i-bolt")}错词急救站</span>
+        <span class="error-hint">写错的词：读 3 遍 → 订正 2 遍 → 再默写 1 遍；超过 4 个错词写到背面继续。</span>
       </div>
-      <div class="test-grid">{"".join(cards)}</div>
+      <div class="error-grid">{"".join(cards)}</div>
     </div>'''
 
-    rescue_boxes = "".join('''
-      <div class="rescue-box">
-        <div class="rb-top"><span>错词</span><i></i></div>
-        <div class="rb-line"></div>
-        <div class="rb-line"></div>
-        <div class="rb-read">读 3 遍 <i></i><i></i><i></i></div>
-      </div>''' for _ in range(4))
-    if band == "lower":
-        rescue_note = "写错的词：每个抄 2 遍、读 3 遍，再默写一次。全对？就在格子里画一道闪电，挑 2 个词说一句酷话！"
-    else:
-        rescue_note = "写错的词：每个抄 2 遍、读 3 遍，再重新默写一次。全对？在格子里打一个勾，再挑 2 个词各说一句完整的英文句子。"
-    rescue = f'''
-    <div class="rescue">
-      <div class="sec-head">
-        <span class="sec-no">{ico("i-bolt")}第二关</span>
-        <span class="sec-title">错词急救站</span>
-        <span class="sec-note">{esc(rescue_note)}</span>
-      </div>
-      <div class="rescue-grid">{rescue_boxes}</div>
+
+def victory_body(plan: dict) -> str:
+    N = plan["days"]
+    M = len(plan["words"])
+    opts = plan["options"]
+    error_html = error_box_html()
+    if not opts["certificate"]:
+        return f'''
+    <div class="victory-main">
+      {error_html}
+      <div class="finish-card"><b>完成 {N} 天 · {M} 个单词的挑战！</b><span>记得在答案页核对默写与听写成绩，并请家长签字。</span></div>
     </div>'''
-
-    if band == "lower":
-        cert_title = "单词能量王"
-        cert_text = f"兹证明 <span class=\"name-line\"></span> 同学，连续 5 天完成全部 {n} 个单词挑战，能量满格，特发此证！"
-        cheer = f"<b>太棒了！</b>5 天坚持，{n} 词全通，给自己一个大大的击掌！"
-        seal_sub = "能量满格"
-        hero_sub = ["合上前面几页", f"独立 {n} 词挑战", "错词急救站", "领取能量王认证"]
-        tip = "先写，再读，最后把错词送进急救站。别怕写错，救回来的词才是你真正的能量！"
-    else:
-        cert_title = "词汇通关王"
-        cert_text = f"兹证明 <span class=\"name-line\"></span> 同学，连续 5 天完成全部 {n} 个词汇挑战，全部通关，特发此证！"
-        cheer = f"<b>太棒了！</b>5 天坚持，{n} 词全通，给自己点个赞！"
-        seal_sub = "全部通关"
-        hero_sub = ["合上前面几页", f"独立 {n} 词挑战", "错词急救站", "领取通关认证"]
-        tip = "先独立完成，再核对、订正。错词抄 2 遍、读 3 遍，最后重新默写一次。"
-
-    medals = "".join(
-        f'<div class="medal"><i>{i}</i><em>{esc(lab)}</em></div>'
-        for i, lab in enumerate(MEDAL_LABELS[band], 1)
-    )
-    path = '<em>›</em>'.join(f"<span>{esc(x)}</span>" for x in CERT_PATH_LABELS[band])
-    cert = f'''
-    <div class="cert">
-      <div class="cert-main">
-        <div>
-          <div class="cert-kicker">WORD ENERGY · CERTIFICATE</div>
-          <div class="cert-title"><b>{cert_title}</b><span>5 天通关认证</span></div>
-          <div class="cert-text">{cert_text}</div>
-          <div class="cert-path">{path}</div>
-        </div>
-        <div class="cert-cheer">{ico("i-bolt")}<span>{cheer}</span></div>
-        <div class="cert-bottom">
-          <div class="medals">{medals}</div>
-          <div class="cert-sign">
-            <div class="sign-row">家长 / 老师签字<i></i></div>
-            <div class="sign-row">颁发日期<i class="short"></i></div>
+    score_html = f'<div class="score-box"><span>看中文默写</span><span class="line"></span><span>/ {M}</span></div>'
+    if opts["dictation"]:
+        score_html += f'<div class="score-box"><span>家长听写</span><span class="line"></span><span>/ {M}</span></div>'
+    return f'''
+    <div class="victory-main">
+      {error_html}
+      <div class="certificate">
+        <div class="cert-content">
+          <div class="cert-kicker">VOCABULARY CHALLENGE · CERTIFICATE</div>
+          <h2>默写通关证书</h2>
+          <div class="cert-text">兹证明 <span class="cert-line"></span> 同学，在 <b>{N}</b> 天里完成 <b>{M}</b> 个单词/词组的挑战，坚持学习、认真订正，特发此证。</div>
+          <div class="cert-scores">{score_html}</div>
+          <div class="cert-pills">
+            <span class="cert-pill">共 {N} 天</span>
+            <span class="cert-pill">{M} 个单词</span>
+            <span class="cert-pill">每日默写</span>
+            <span class="cert-pill">错词订正</span>
+          </div>
+          <div class="cert-bottom">
+            <div class="cert-motto">每一次主动回忆，都在把单词记得更牢！</div>
+            <div class="cert-sign">家长 / 老师签字 <span class="sign-line"></span><br>颁发日期 <span class="sign-line"></span></div>
           </div>
         </div>
-      </div>
-      <div class="seal">
-        <div class="seal-inner">{ico("i-bolt")}<b>{n}/{n}</b><span>{seal_sub}</span><small>5 DAYS</small></div>
+        <div class="seal"><span>单词挑战</span><b>{N}</b><small>DAYS DONE</small></div>
       </div>
     </div>'''
 
-    h = hero(5, DAY_TITLES[band][4], hero_sub, tip, stage, band)
-    return page(5, h, test_panel + rescue + cert, plan)
+
+# ---------------------------------------------------------------- scheduling
+def activity_meta(meta: str, band: str):
+    title = ACTIVITY_TITLES[meta][band]
+    low = band in LOW_BANDS
+    if meta == "learn":
+        subs = ["读准每个词", "读 3 遍", "描 1 遍 · 写 1 遍"] if low else ["读准读音和词义", "读 3 遍", "写 1 遍"]
+        tip = "先读准，再记字母块，最后独立写一遍：眼看、口读、手写一起记。" if low else "先读准，再记词义和搭配，最后独立写一遍；字母块能帮你看清拼写。"
+    elif meta == "recall_immediate":
+        subs = ["合上学习页", "看中文和首字母", "写完再核对"]
+        tip = "这是第一次主动回忆：想不起来就先空着，全部做完后再翻看学习页核对。"
+    elif meta == "recall_daily":
+        subs = ["先默写，再练习", "看中文写英文", "独立完成，不翻前页"]
+        tip = "默写是今天的第一件事；不会的先跳过，全部做完再请家长对照答案页批改。"
+    elif meta == "recall_final":
+        subs = ["闭卷独立完成", "看中文写全部单词", "完成后请家长批改"]
+        tip = "通关默写不看前面几页；先写完，再统计正确数量，错词交给下一关的急救站。"
+    elif meta == "match":
+        subs = ["读一遍单词银行", "选词配对到中文", "把完整单词写下来"]
+        tip = "先读单词银行，再根据中文意思找词，最后按拼写完整写到横线上。"
+    elif meta == "context":
+        subs = ["读完整句子", "根据语境和中文提示", "写出空格里的单词"]
+        tip = "先读完整句子，再想空格里缺哪个词；写完把整句读一遍检查。" if low else "先读整句理解语境，再根据中文提示写出正确形式，注意拼写。"
+    elif meta == "spell":
+        subs = ["看中文和拼写线索", "按字母块/顺序拼出", "写出完整单词"]
+        tip = "先想读音，再按线索拼写；不确定时大声拼读检查。"
+    elif meta in ("dictation_listen", "dictation_final"):
+        subs = ["请家长读英文", "孩子独立写出单词", "写完对照答案页批改"]
+        tip = "家长按答案页的听写词序朗读：每个词读 2 遍，不报拼写、不提示中文。"
+    else:  # victory
+        subs = ["错词急救", "通关证书"]
+        tip = "先订正错词，再填写通关证书；错误是记忆开始变牢的信号！"
+    return title, subs, tip
 
 
-# ---------------------------------------------------------------- assemble
-EXTRA_CSS = r'''
-.wc-act {
-  overflow: visible; text-overflow: clip; white-space: normal;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-  line-height: 1.38;
-}
-.energy-footer.cells-many .ef-cells { gap: .8mm; }
-.energy-footer.cells-many .cell { width: 6.7mm; height: 6.5mm; }
-.page.n-sparse .d2-bins.bins-4 .slot-icon { width: 9mm; height: 9mm; }
-.page.n-sparse .d2-bins.bins-4 .slot-cn { font-size: 10.5px; }
-.page.n-sparse .d2-bins.bins-4 .letter-box { width: 4.2mm; height: 4.6mm; font-size: 11px; }
-.page.n-sparse .d2-bins.bins-4 .write-line { height: 4.6mm; }
-'''
+def middle_themes(k: int, has_sentences: bool, want_dictation: bool) -> list:
+    if k <= 0:
+        return []
+    if k == 1:
+        return ["spell"]
+    if k == 2:
+        return ["context" if has_sentences else "match", "spell"]
+    if k == 3:
+        base = ["match", "context" if has_sentences else "spell", "spell"]
+        if not has_sentences and want_dictation:
+            base[2] = "listen"
+        return base
+    base = ["match", "context", "spell", "listen"]
+    out = []
+    for i in range(k):
+        theme = base[i % len(base)]
+        if theme == "context" and not has_sentences:
+            theme = "spell" if (not out or out[-1] != "spell") else "match"
+        if theme == "listen" and not want_dictation:
+            theme = "spell" if (not out or out[-1] != "spell") else "match"
+        out.append(theme)
+    return out
 
 
-def build_html(plan: dict) -> str:
-    css = (ASSETS / "theme.css").read_text(encoding="utf-8") + "\n" + EXTRA_CSS
+def make_seed(plan: dict) -> str:
+    key = "|".join([plan["stage"], str(plan["days"]), ",".join(w["en"].lower() for w in plan["words"])])
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:24]
+
+
+def add_day_spec(specs, day: int, meta: str, body: str):
+    specs.append({"group": "day", "day": day, "meta": meta, "body": body})
+
+
+def build_specs(plan: dict):
+    """Return (specs, day_summary). Specs are ordered: all day pages, then admin pages."""
+    words = plan["words"]
+    M = len(words)
+    N = plan["days"]
+    band = plan["band"]
+    cfg = BANDS[band]
+    opts = plan["options"]
+    seed = make_seed(plan)
+    specs = []
+    answer_blocks = []
+    daily_meta = defaultdict(list)
+
+    def note_meta(day, meta):
+        if meta not in daily_meta[day]:
+            daily_meta[day].append(meta)
+
+    def add_day(day, meta, body):
+        add_day_spec(specs, day, meta, body)
+        note_meta(day, meta)
+
+    def add_recall(day, meta, hint, answer_label):
+        ordered = seeded_shuffle(words, f"{seed}:{day}:{meta}")
+        start = 1
+        for sl in balanced_chunks(ordered, cfg["recall"]):
+            add_day(day, meta, recall_body(sl, start, hint))
+            start += len(sl)
+        answer_blocks.append({"day": day, "kind": "recall", "label": answer_label, "order": [w["en"] for w in ordered]})
+
+    def add_dictation(day, meta, answer_label):
+        ordered = seeded_shuffle(words, f"{seed}:{day}:{meta}")
+        start = 1
+        for sl in balanced_chunks(ordered, cfg["dictation"]):
+            add_day(day, meta, dictation_body(sl, start))
+            start += len(sl)
+        answer_blocks.append({"day": day, "kind": "dictation", "label": answer_label, "order": [w["en"] for w in ordered]})
+
+    # ---- Day 1: learn + immediate recall
+    for sl in balanced_chunks(words, cfg["cards"]):
+        add_day(1, "learn", learn_body(sl, band, opts["tracing"]))
+    add_recall(1, "recall_immediate", True, "Day 1 · 学完小测")
+
+    if N == 1:
+        add_recall(1, "recall_final", False, "Day 1 · 通关默写")
+        if opts["dictation"]:
+            add_dictation(1, "dictation_final", "Day 1 · 通关听写")
+        add_day(1, "victory", victory_body(plan))
+    else:
+        K = N - 2
+        themes = middle_themes(K, plan["has_sentences"], opts["dictation"])
+        for offset, day in enumerate(range(2, N)):
+            theme = themes[offset]
+            hint = (band == "preschool") or (band == "lower" and day == 2)
+            add_recall(day, "recall_daily", hint, f"Day {day} · 每日默写")
+            if theme == "match":
+                for ci, sl in enumerate(balanced_chunks(words, cfg["match"])):
+                    label = f"{seed}:{day}:match:{ci}:{','.join(w['en'] for w in sl)}"
+                    add_day(day, "match", match_body(sl, band, label))
+            elif theme == "context":
+                for ci, sl in enumerate(balanced_chunks(words, cfg["context"])):
+                    add_day(day, "context", context_body(sl, band, seed, day, cfg["bank_context"]))
+            elif theme == "spell":
+                for ci, sl in enumerate(balanced_chunks(words, cfg["spell"])):
+                    add_day(day, "spell", spell_body(sl, band, day, seed))
+            elif theme == "listen":
+                add_dictation(day, "dictation_listen", f"Day {day} · 家长听写")
+
+        # ---- Final day: closed-book test + parent dictation + error/certificate
+        add_recall(N, "recall_final", False, f"Day {N} · 通关默写")
+        if opts["dictation"]:
+            add_dictation(N, "dictation_final", f"Day {N} · 通关听写")
+        add_day(N, "victory", victory_body(plan))
+
+    # ---- Parent / admin pages
+    day_summary = []
+    for day in range(1, N + 1):
+        metas = daily_meta[day]
+        day_summary.append({
+            "day": day,
+            "items": [META_OVERVIEW[m] for m in metas],
+            "pages": sum(1 for s in specs if s["group"] == "day" and s["day"] == day),
+        })
+
+    admin_body = guide_body(plan, day_summary)
+    specs.append({
+        "group": "admin", "kind": "guide", "footer_title": "使用指南",
+        "title": "家长使用指南", "subtitle": "每天怎么用 · 批改与错词订正 · 听写说明 · 这本册子的记忆设计",
+        "body": admin_body,
+    })
+
+    table_pages = word_table_pages(plan)
+    for body in table_pages:
+        specs.append({
+            "group": "admin", "kind": "words", "footer_title": "单词总表",
+            "title": "单词总表（参考答案）", "subtitle": "批改默写时对照此表；字母块和例句帮助孩子记拼写、记用法。",
+            "body": body,
+        })
+
+    answer_page_bodies = answer_pages(plan, answer_blocks)
+    for body in answer_page_bodies:
+        specs.append({
+            "group": "admin", "kind": "answers", "footer_title": "答案与听写词序",
+            "title": "答案序号与听写词序",
+            "subtitle": "默写页按题号核对；听写页请按下列序号顺序朗读英文（每个词读 2 遍）。",
+            "body": body,
+        })
+
+    return specs, day_summary
+
+
+# ---------------------------------------------------------------- admin page bodies
+def guide_body(plan: dict, day_summary: list) -> str:
+    N = plan["days"]
+    M = len(plan["words"])
+    opts = plan["options"]
+    day1_items = "、".join(day_summary[0]["items"])
+    final_items = "、".join(day_summary[-1]["items"])
+
+    has_dict = opts["dictation"]
+    has_cert = opts["certificate"]
+    if has_dict:
+        dictation_card = '''
+        <div class="guide-card">
+          <h3>③ 家长听写怎么读</h3>
+          <ul>
+            <li>在答案页找到对应 Day 的“听写”词序，按序号从上到下朗读英文。</li>
+            <li>每个词用正常语速读 2 遍：先只读英文，不报拼写、不提示中文。</li>
+            <li>孩子写完按序号批改；读错或没听清可在订正后放慢速度再读一次。</li>
+          </ul>
+        </div>'''
+    else:
+        dictation_card = '''
+        <div class="guide-card">
+          <h3>③ 关于家长听写</h3>
+          <ul>
+            <li>本册未包含“家长听写”页（生成时关闭了听写）。</li>
+            <li>每天按顺序完成默写和练习页，对照答案页批改即可。</li>
+            <li>如果需要听写环节，可以在生成时开启听写，重新打印带听写页的版本。</li>
+          </ul>
+        </div>'''
+
+    final_steps = "通关默写" + (" + 家长听写" if has_dict else "") + " + 错词急救"
+    if N == 1:
+        step1 = (
+            "本册为 1 天冲刺：先按页码顺序完成学习卡片，再合上学习页做“学完小测”；"
+            "然后独立完成“通关默写”" + ("和“通关听写”" if has_dict else "") + "。"
+        )
+        step2 = "完成后请家长对照答案页批改；默写和听写都只看孩子独立写出的结果。"
+        step3 = (
+            "写错的词按下方“读 3 遍 → 订正 2 遍 → 再默写 1 遍”处理，并在错词急救站完成订正"
+            + ("，再填写通关证书。" if has_cert else "。")
+        )
+        design_list = f'''
+          <li>共 <b>1</b> 天、{M} 个单词/词组：先学后测，再闭卷通关，一次完成“记 → 测 → 订正”闭环。</li>
+          <li>学习卡片用字母块和读音帮助看清拼写；学完立即小测，能及时暴露没记住的词。</li>
+          <li>完成小测后闭卷{final_steps}，错词写进急救站，比单纯多抄几遍记得更牢。</li>'''
+    else:
+        practice = "配对、语境、拼写或听写" if has_dict else "配对、语境或拼写"
+        step1 = "每天按页码顺序做。第 1 天先完成学习卡片，再合上学习页做“学完小测”；第 2 天起先独立完成当天第一页“默写”（不翻看前面几页）。"
+        step2 = f"完成默写后，再完成当天其余练习页：{practice}，最后请家长批改。"
+        final_line = "通关默写" + ("、通关听写" if has_dict else "") + "，再填写错词急救站" + ("和证书。" if has_cert else "。")
+        step3 = f"写错的词当天订正；最后一天完成{final_line}"
+        design_list = f'''
+          <li>共 <b>{N}</b> 天、{M} 个单词/词组：每天至少一次“看中文写英文”的主动回忆，多天间隔复习。</li>
+          <li>第 1 天先学后测；中间每天“先默写、再练习”，用配对、语境和拼写线索加固拼写。</li>
+          <li>最后一天闭卷{final_steps}，从有提示逐步走向独立默写。</li>'''
+
+    notes_html = ""
+    if plan["notes"]:
+        notes_html = f'<div class="guide-note"><b>特别说明：</b>{esc(plan["notes"]).replace(chr(10), "<br>")}</div>'
+
+    chips = []
+    if N <= 10:
+        for s in day_summary:
+            chips.append(f'<span class="outline-chip"><b>Day {s["day"]}</b>{esc(" · ".join(s["items"]))}</span>')
+    else:
+        mid_themes = []
+        for s in day_summary[1:-1]:
+            for item in s["items"]:
+                if item not in ("每日默写", "错词急救+证书"):
+                    mid_themes.append(item)
+                    break
+        mid_unique = " / ".join(dict.fromkeys(mid_themes))
+        chips.append(f'<span class="outline-chip"><b>Day 1</b>{esc(day1_items)}</span>')
+        chips.append(f'<span class="outline-chip"><b>Day 2–{N - 1}</b>每日默写 + 练习轮换（{esc(mid_unique)}）</span>')
+        chips.append(f'<span class="outline-chip"><b>Day {N}</b>{esc(final_items)}</span>')
+
+    return f'''
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>① 每天怎么用</h3>
+        <ol>
+          <li>{esc(step1)}</li>
+          <li>{esc(step2)}</li>
+          <li>{esc(step3)}</li>
+        </ol>
+      </div>
+      <div class="guide-card">
+        <h3>② 批改与错词订正</h3>
+        <ul>
+          <li>默写页每题旁有小方框，家长对照答案页的《单词总表》或对应题号打勾 / 打叉。</li>
+          <li>写错的词按“读 3 遍 → 订正 2 遍 → 再默写 1 遍”处理；只统计孩子独立完成的成绩。</li>
+          <li>翻看后写对、或经提示才想起来的词，第二天请优先复习。</li>
+        </ul>
+      </div>
+      {dictation_card}
+      <div class="guide-card">
+        <h3>④ 为什么这样安排</h3>
+        <ul>{design_list}
+        </ul>
+      </div>
+    </div>
+    <div class="guide-outline"><b>本册安排</b><div class="outline-chips">{"".join(chips)}</div></div>
+    {notes_html}
+    <div class="print-note">打印建议：A4 · 100% 实际大小 · 单面。每天可能有多页，按页码顺序完成；注意力下降时可以拆成几段，但默写页尽量一次独立完成。答案页请在批改时使用，建议单独收好或最后再给孩子。</div>'''
+
+
+def format_example_sentence(w) -> str:
+    if not w["sentence"]:
+        return '<span class="muted">—</span>'
+    out = []
+    for part in re.split(r"(\{[^{}]*\})", w["sentence"]):
+        if part.startswith("{") and part.endswith("}"):
+            out.append(f'<b class="sen-word">{esc(w["en"])}</b>')
+        elif part:
+            out.append(esc(part))
+    return "".join(out)
+
+
+def word_table_pages(plan: dict) -> list:
+    words = plan["words"]
+    bodies = []
+    for sl in balanced_chunks(words, 14):
+        rows = []
+        for w in sl:
+            chunks_html = f'<span class="tbl-chunks">{esc(w["chunks"])}</span>' if w["chunks"] else ""
+            rows.append(f'''
+          <tr>
+            <td class="tbl-no">{w["_idx"] + 1:02d}</td>
+            <td><span class="tbl-en">{esc(w["en"])}</span>{chunks_html}</td>
+            <td class="tbl-cn">{esc(w["cn"])}</td>
+            <td><span class="tbl-cue">{esc(w["cue"])}</span><span class="tbl-sen">{format_example_sentence(w)}</span></td>
+          </tr>''')
+        bodies.append(f'''
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr>
+          <th style="width:10mm">#</th>
+          <th style="width:40mm">单词 / 字母块</th>
+          <th style="width:30mm">中文</th>
+          <th>记法提示与例句</th>
+        </tr></thead>
+        <tbody>{"".join(rows)}</tbody>
+      </table>
+    </div>''')
+    return bodies
+
+
+def answer_block_height(block: dict) -> float:
+    order = block["order"]
+    rows = 0
+    for i in range(0, len(order), 2):
+        u1 = text_units(order[i])
+        l1 = max(1, math.ceil(u1 / 20))
+        l2 = max(1, math.ceil(text_units(order[i + 1]) / 20)) if i + 1 < len(order) else 1
+        rows += max(l1, l2)
+    return 8.5 + rows * 4.8
+
+
+def answer_pages(plan: dict, blocks: list) -> list:
+    if not blocks:
+        return []
+    cap = 224.0  # mm per column
+    columns = []
+    col, used = [], 0.0
+    for b in blocks:
+        h = answer_block_height(b)
+        if col and used + h > cap:
+            columns.append(col)
+            col, used = [], 0.0
+        col.append(b)
+        used += h
+    if col:
+        columns.append(col)
+
+    pages = []
+    for i in range(0, len(columns), 2):
+        group = columns[i:i + 2]
+        col_html = []
+        for col_blocks in group:
+            blocks_html = []
+            for b in col_blocks:
+                items = "".join(
+                    f'<span class="ans-item"><b>{idx + 1:02d}</b>{esc(en)}</span>'
+                    for idx, en in enumerate(b["order"])
+                )
+                blocks_html.append(
+                    f'<div class="answer-block"><h4><span>{esc(b["label"])}</span>'
+                    f'<span class="ab-meta">{len(b["order"])} 词</span></h4>'
+                    f'<div class="answer-items">{items}</div></div>'
+                )
+            col_html.append(f'<div class="answer-col">{"".join(blocks_html)}</div>')
+        pages.append(f'<div class="answer-grid">{"".join(col_html)}</div>')
+    return pages
+
+
+# ---------------------------------------------------------------- page rendering
+def theme_style(day: int) -> str:
+    t = THEMES[(day - 1) % len(THEMES)]
+    return (
+        f'--accent:{t["accent"]};--soft:{t["soft"]};--soft2:{t["soft2"]};--dark:{t["dark"]};'
+        f'--shadow:{t["shadow"]};--on:{t["on"]};--line:{t["line"]};'
+    )
+
+
+def topbar_brand() -> str:
+    return f'''
+      <div class="brand">
+        <div class="logo">{ico("i-bolt", "logo-ico")}</div>
+        <div>
+          <div class="brand-en">VOCABULARY CHALLENGE</div>
+          <div class="brand-cn">单词挑战</div>
+        </div>
+      </div>'''
+
+
+def render_day_page(spec: dict, plan: dict, page_no: int, page_total: int) -> str:
+    day = spec["day"]
+    N = plan["days"]
+    band = plan["band"]
+    meta = spec["meta"]
+    title, subs, tip = activity_meta(meta, band)
+    sub_html = '<span class="sep"></span>'.join(f"<span>{esc(x)}</span>" for x in subs)
+    tip_label = "能量仔说" if band in LOW_BANDS else "今日提示"
+    mascot = ico("mascot", "mascot") if band in LOW_BANDS else ""
+    pct = max(4.0, min(100.0, day / N * 100.0))
+    return f'''
+  <section class="page band-{band} act-{meta}" style="{theme_style(day)}">
+    <div class="topbar">
+      {topbar_brand()}
+      <div class="day-progress">
+        <span class="day-label">DAY {day} / {N}</span>
+        <span class="progress-track"><span class="progress-fill" style="width:{pct:.1f}%"></span></span>
+      </div>
+      <div class="meta">姓名<span class="fill w-name"></span>日期<span class="fill w-date"></span></div>
+    </div>
+    <div class="hero">
+      <div class="day-stamp"><span class="d">DAY</span><span class="n">{day}</span></div>
+      <div class="hero-text">
+        <h1>{esc(title)}<span class="stage-tag">{esc(plan["stage"])}</span></h1>
+        <div class="subtitle">{sub_html}</div>
+      </div>
+      <div class="tip">
+        {mascot}
+        <div class="tip-text"><b>{tip_label}</b>{esc(tip)}</div>
+      </div>
+    </div>
+    <div class="main">{spec["body"]}</div>
+    <div class="page-footer">
+      <div class="pf-title"><b>今日打卡</b><span>Day {day} / {N} · 本日第 {page_no} / {page_total} 页</span></div>
+      <div class="pf-checks">
+        <span><i></i>学习 / 复习</span><span><i></i>默写自测</span><span><i></i>错词订正</span>
+      </div>
+      <div class="pf-sign">家长签字<span class="sig"></span></div>
+    </div>
+  </section>'''
+
+
+def render_admin_page(spec: dict, plan: dict, page_no: int, page_total: int) -> str:
+    band = plan["band"]
+    return f'''
+  <section class="page admin band-{band} admin-{spec["kind"]}">
+    <div class="topbar">
+      {topbar_brand()}
+      <div class="admin-tag">家长专用 · 答案页</div>
+      <div class="meta admin-meta">请于批改时使用</div>
+    </div>
+    <div class="admin-hero">
+      <div class="ah-icon">{ico("i-bolt")}</div>
+      <div>
+        <h1>{esc(spec["title"])}</h1>
+        <p>{esc(spec["subtitle"])}</p>
+      </div>
+    </div>
+    <div class="main">{spec["body"]}</div>
+    <div class="page-footer admin-footer">
+      <div class="pf-title"><b>{esc(spec["footer_title"])}</b><span>家长参考答案 · 第 {page_no} / {page_total} 页</span></div>
+      <div class="pf-checks admin-check">答案页建议单独收好，孩子完成后供家长批改核对。</div>
+    </div>
+  </section>'''
+
+
+def build_html(plan: dict, specs: list, day_summary: list) -> str:
+    css = (ASSETS / "theme.css").read_text(encoding="utf-8")
     symbols = (ASSETS / "icons.svg").read_text(encoding="utf-8")
-    pages = [
-        build_day1(plan), build_day2(plan), build_day3(plan),
-        build_day4(plan), build_day5(plan),
-    ]
-    title = f"单词能量站 · 5天闯关（{plan['stage']}）"
+
+    day_totals = {s["day"]: s["pages"] for s in day_summary}
+    admin_total = sum(1 for s in specs if s["group"] == "admin")
+
+    pages_html = []
+    day_seen = defaultdict(int)
+    admin_seen = 0
+    for spec in specs:
+        if spec["group"] == "day":
+            day_seen[spec["day"]] += 1
+            pages_html.append(render_day_page(spec, plan, day_seen[spec["day"]], day_totals[spec["day"]]))
+        else:
+            admin_seen += 1
+            pages_html.append(render_admin_page(spec, plan, admin_seen, admin_total))
+
+    title = f"单词挑战 · {plan['days']}天默写训练（{plan['stage']}）"
     return f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -1014,7 +1290,7 @@ def build_html(plan: dict) -> str:
 </head>
 <body>
 {symbols}
-{"".join(pages)}
+{"".join(pages_html)}
 </body>
 </html>'''
 
@@ -1053,12 +1329,12 @@ def find_browser() -> str:
     )
 
 
-def verify_pdf(pdf_path: Path) -> int:
+def verify_pdf(pdf_path: Path, expected_pages: int) -> int:
     data = pdf_path.read_bytes()
     pages = len(re.findall(rb"/Type\s*/Page(?!s)", data))
     boxes = re.findall(rb"/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]", data)
-    if pages != 5:
-        raise RuntimeError(f"PDF 校验失败：应有 5 页，实际解析到 {pages} 页（{pdf_path}）")
+    if pages != expected_pages:
+        raise RuntimeError(f"PDF 校验失败：应有 {expected_pages} 页，实际解析到 {pages} 页（{pdf_path}）")
     if boxes:
         w_pt, h_pt = float(boxes[0][2]), float(boxes[0][3])
         w_mm, h_mm = w_pt * 25.4 / 72, h_pt * 25.4 / 72
@@ -1067,12 +1343,12 @@ def verify_pdf(pdf_path: Path) -> int:
     return pages
 
 
-def export_pdf(html_path: Path, pdf_path: Path) -> int:
+def export_pdf(html_path: Path, pdf_path: Path, expected_pages: int) -> int:
     browser = find_browser()
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
     if pdf_path.exists():
         pdf_path.unlink()
-    profile_dir = tempfile.mkdtemp(prefix="word-energy-chrome-")
+    profile_dir = tempfile.mkdtemp(prefix="vocabulary-challenge-chrome-")
     cmd = [
         browser,
         "--headless=new",
@@ -1087,20 +1363,20 @@ def export_pdf(html_path: Path, pdf_path: Path) -> int:
         html_path.resolve().as_uri(),
     ]
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     finally:
         shutil.rmtree(profile_dir, ignore_errors=True)
     if proc.returncode != 0 or not pdf_path.exists():
         detail = (proc.stderr or proc.stdout or "").strip()[-800:]
         raise RuntimeError(f"浏览器打印 PDF 失败（exit={proc.returncode}）。{detail}")
-    return verify_pdf(pdf_path)
+    return verify_pdf(pdf_path, expected_pages)
 
 
 # ---------------------------------------------------------------- cli
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="Render a 5-day printable vocabulary workbook (A4 PDF) from plan.json")
+    ap = argparse.ArgumentParser(description="Render a printable vocabulary memorization & dictation workbook (A4 PDF) from plan.json")
     ap.add_argument("--plan", required=True, help="path to plan.json")
-    ap.add_argument("--out", help="output PDF path (default: ./output/单词能量站_<stage>_<n>词_5天闯关.pdf)")
+    ap.add_argument("--out", help="output PDF path (default: ./output/单词挑战_<stage>_<N>词_<D>天默写册.pdf)")
     ap.add_argument("--html", help="path for the intermediate HTML (default: next to PDF, same stem + .html)")
     ap.add_argument("--html-only", action="store_true", help="only build HTML; do not print PDF")
     ap.add_argument("--quiet", action="store_true", help="suppress warnings")
@@ -1109,13 +1385,15 @@ def main(argv=None) -> int:
     try:
         raw = load_plan(Path(args.plan))
         plan = normalize_plan(raw)
-        html_text = build_html(plan)
+        specs, day_summary = build_specs(plan)
+        html_text = build_html(plan, specs, day_summary)
 
         n = len(plan["words"])
         if args.out:
             out_pdf = Path(args.out).resolve()
         else:
-            out_pdf = (Path.cwd() / "output" / f"单词能量站_{safe_filename(plan['stage'])}_{n}词_5天闯关.pdf").resolve()
+            out_pdf = (Path.cwd() / "output" /
+                       f"单词挑战_{safe_filename(plan['stage'])}_{n}词_{plan['days']}天默写册.pdf").resolve()
         html_path = Path(args.html).resolve() if args.html else out_pdf.with_suffix(".html")
         html_path.parent.mkdir(parents=True, exist_ok=True)
         html_path.write_text(html_text, encoding="utf-8")
@@ -1125,12 +1403,17 @@ def main(argv=None) -> int:
                 print(f"WARN: {w}", file=sys.stderr)
 
         print(f"HTML: {html_path}")
-        print(f"STAGE: {plan['stage']} | BAND: {plan['band']} | WORDS: {n}")
+        print(f"STAGE: {plan['stage']} | BAND: {plan['band']} | DAYS: {plan['days']} | WORDS: {n}")
+        for s in day_summary:
+            print(f"DAY {s['day']}: {s['pages']} pages ({', '.join(s['items'])})")
+        admin_pages = sum(1 for s in specs if s["group"] == "admin")
+        print(f"ADMIN: {admin_pages} pages (guide / word table / answer keys)")
         if args.html_only:
+            print(f"TOTAL PAGES: {len(specs)} (html-only)")
             print("Done (html-only).")
             return 0
 
-        pages = export_pdf(html_path, out_pdf)
+        pages = export_pdf(html_path, out_pdf, len(specs))
         print(f"PDF: {out_pdf}")
         print(f"PAGES: {pages} (A4, 210 × 297 mm)")
         print(f"SIZE: {out_pdf.stat().st_size / 1024:.0f} KB")
@@ -1144,4 +1427,4 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())

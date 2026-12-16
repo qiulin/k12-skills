@@ -7,11 +7,13 @@ body {
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
 b, strong { font-weight: 800; }
+.muted { color: #9AA6BA; }
+
 .page {
   --accent: #FF6B35; --soft: #FFF1E8; --soft2: #FFD9C6; --dark: #C23F0F;
   --shadow: #D94E1A; --on: #FFFFFF; --line: #FF6B35;
   width: 210mm; height: 297mm; background: #FFFFFF; position: relative; overflow: hidden;
-  padding: 8mm 9mm 6.5mm; display: flex; flex-direction: column;
+  padding: 8mm 9mm 6mm; display: flex; flex-direction: column;
   page-break-after: always; break-after: page;
 }
 .page:last-child { page-break-after: auto; break-after: auto; }
@@ -35,404 +37,274 @@ b, strong { font-weight: 800; }
 }
 .page > * { position: relative; z-index: 1; }
 
-/* ---------- header ---------- */
+/* ---------- global svg / icons ---------- */
+.ico { width: 4mm; height: 4mm; display: inline-block; vertical-align: middle; }
+.emoji-ico { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; line-height: 1; }
+.mono-ico { font-family: "Bahnschrift", "Arial", sans-serif; font-weight: 900; line-height: 1; }
+
+/* ---------- topbar ---------- */
 .topbar { height: 9mm; display: flex; align-items: center; gap: 2mm; flex: none; }
 .brand { display: flex; align-items: center; gap: 2mm; flex: none; }
 .logo { width: 8.6mm; height: 8.6mm; border-radius: 2.6mm; background: #17223B; display: grid; place-items: center; color: #FFC83D; }
 .logo svg { width: 5.8mm; height: 5.8mm; }
-.brand-en { font: 800 10.5px/1 "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.5px; color: #17223B; }
+.brand-en { font: 800 9.5px/1 "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.2px; color: #17223B; white-space: nowrap; }
 .brand-cn { font-size: 10.5px; font-weight: 700; color: #56637D; letter-spacing: .8px; margin-top: 1.5px; }
-.steps { display: flex; align-items: center; gap: 1.5mm; margin: 0 auto; }
-.step { width: 8.4mm; height: 6.2mm; border-radius: 2mm; border: 1.3px solid #D3DBE7; display: grid; place-items: center; font: 800 10.5px "Bahnschrift", "Arial", sans-serif; color: #9AA6BA; position: relative; background: #fff; }
-.step.done { background: #EBF0F7; border-color: #C9D3E2; color: #5E6C85; }
-.step.current { background: var(--accent); border-color: var(--accent); color: var(--on); box-shadow: 0 1.1mm 0 var(--soft2); transform: translateY(-.55mm); }
+.day-progress { margin: 0 auto; display: flex; align-items: center; gap: 2mm; }
+.day-label { font: 800 10px/1 "Bahnschrift", "Arial", sans-serif; color: #3F4C67; letter-spacing: .6px; white-space: nowrap; }
+.progress-track { width: 34mm; height: 1.8mm; border-radius: 1mm; background: #E5EBF4; overflow: hidden; display: block; }
+.progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 1mm; }
 .meta { display: flex; align-items: flex-end; gap: 1.3mm; font-size: 10px; color: #3F4C67; white-space: nowrap; flex: none; font-weight: 600; }
 .meta .fill { display: inline-block; height: 4.1mm; border-bottom: 1.3px solid #7A879E; margin: 0 .2mm 0 .6mm; }
 .meta .fill.w-name { width: 20mm; }
 .meta .fill.w-date { width: 15mm; }
-.meta .fill.w-round { width: 7mm; }
+.admin-tag { margin: 0 auto; background: #17223B; color: #fff; font-size: 9.5px; font-weight: 800; border-radius: 2mm; padding: 1mm 3mm; letter-spacing: .5px; white-space: nowrap; }
+.admin-meta { color: #6D7A92; font-size: 9.5px; font-weight: 700; }
 
 /* ---------- hero ---------- */
-.hero { height: 21.5mm; margin-top: 2.6mm; display: flex; align-items: center; gap: 3mm; flex: none; }
-.day-stamp { width: 17mm; height: 20mm; flex: none; border-radius: 4.2mm; background: var(--accent); color: var(--on); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 1.5mm 0 var(--shadow); position: relative; overflow: hidden; }
+.hero { height: 21mm; margin-top: 2.5mm; display: flex; align-items: center; gap: 3mm; flex: none; }
+.day-stamp {
+  width: 16.5mm; height: 19.5mm; flex: none; border-radius: 4.2mm; background: var(--accent); color: var(--on);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 1.5mm 0 var(--shadow); position: relative; overflow: hidden;
+}
 .day-stamp::after { content: ""; position: absolute; width: 11mm; height: 11mm; border: 2.4mm solid rgba(255,255,255,.16); border-radius: 50%; right: -5mm; bottom: -5mm; }
-.day-stamp .d { font: 700 8.5px/1 "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.7px; opacity: .92; }
-.day-stamp .n { font: 900 33px/1 "Bahnschrift", "Arial", sans-serif; margin-top: .5mm; letter-spacing: -.5px; }
+.day-stamp .d { font: 700 8px/1 "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.7px; opacity: .92; }
+.day-stamp .n { font: 900 31px/1 "Bahnschrift", "Arial", sans-serif; margin-top: .5mm; letter-spacing: -.5px; }
 .hero-text { flex: 1; min-width: 0; }
-.hero-text h1 { font-size: 25px; line-height: 1.15; font-weight: 900; letter-spacing: -.2px; color: #17223B; white-space: nowrap; }
-.hero-text h1 .h1-en { font-family: "Bahnschrift", "Arial", sans-serif; font-weight: 800; color: var(--dark); letter-spacing: .5px; font-size: 20px; margin-left: 1.8mm; }
-.subtitle { margin-top: 1.7mm; font-size: 11.5px; line-height: 1.35; font-weight: 600; color: #46536E; display: flex; align-items: center; flex-wrap: wrap; gap: 1mm 1.6mm; }
+.hero-text h1 { font-size: 24px; line-height: 1.15; font-weight: 900; letter-spacing: -.2px; color: #17223B; white-space: nowrap; display: flex; align-items: center; gap: 2mm; }
+.stage-tag {
+  font-family: "Microsoft YaHei", sans-serif; font-size: 9.5px; font-weight: 800; color: var(--dark);
+  background: var(--soft); border: 1px solid var(--soft2); border-radius: 1.8mm;
+  padding: .55mm 1.8mm .7mm; letter-spacing: .3px; white-space: nowrap; flex: none;
+}
+.subtitle { margin-top: 1.6mm; font-size: 11px; line-height: 1.35; font-weight: 600; color: #46536E; display: flex; align-items: center; flex-wrap: wrap; gap: .8mm 1.5mm; }
 .subtitle .sep { width: 1.5mm; height: 1.5mm; border-radius: 50%; background: var(--accent); display: inline-block; flex: none; }
-.subtitle .chip { display: inline-flex; align-items: center; gap: 1mm; background: var(--soft); border: 1px solid var(--soft2); padding: .35mm 1.6mm; border-radius: 1.6mm; color: var(--dark); font-weight: 700; white-space: nowrap; }
-.tip { width: 77mm; min-height: 16.5mm; flex: none; background: var(--soft); border: 1.4px dashed var(--line); border-radius: 4.4mm; padding: 1.6mm 2.6mm 1.6mm 1.8mm; display: flex; align-items: center; gap: 2mm; }
-.tip .mascot { width: 13mm; height: 13mm; flex: none; }
-.tip-text { font-size: 10.5px; line-height: 1.5; color: #293651; font-weight: 600; }
-.tip-text b { display: block; color: var(--dark); font-size: 10px; letter-spacing: .4px; margin-bottom: .4mm; }
+.tip { width: 75mm; min-height: 16mm; flex: none; background: var(--soft); border: 1.4px dashed var(--line); border-radius: 4.2mm; padding: 1.5mm 2.5mm 1.5mm 1.8mm; display: flex; align-items: center; gap: 1.8mm; }
+.tip .mascot { width: 12mm; height: 12mm; flex: none; }
+.tip-text { font-size: 10px; line-height: 1.48; color: #293651; font-weight: 600; }
+.tip-text b { display: block; color: var(--dark); font-size: 9.5px; letter-spacing: .4px; margin-bottom: .4mm; }
 
-/* ---------- generic main/footer ---------- */
-.main { flex: 1; min-height: 0; margin-top: 2.8mm; display: flex; flex-direction: column; }
-.energy-footer { height: 13.2mm; margin-top: 2.5mm; flex: none; border-radius: 3.6mm; background: #F5F7FB; border: 1.2px solid #DEE5EF; border-left: 1.7mm solid var(--accent); display: flex; align-items: center; padding: 0 3mm; gap: 2.6mm; }
-.ef-title { flex: none; line-height: 1.2; }
-.ef-title b { display: block; font-size: 11px; font-weight: 800; color: #17223B; letter-spacing: .2px; }
-.ef-title span { display: block; font-size: 9px; color: #6D7A92; margin-top: .6mm; font-weight: 600; white-space: nowrap; }
-.ef-cells { display: flex; align-items: center; gap: 1.1mm; margin-left: auto; }
-.cell { width: 7.4mm; height: 6.8mm; border-radius: 1.7mm; border: 1.3px solid #B8C4D7; background: #fff; position: relative; display: grid; place-items: center; color: #C3CEE0; }
-.cell span { position: absolute; top: .45mm; left: 1mm; font: 700 7.5px "Bahnschrift", "Arial", sans-serif; color: #8D99AE; line-height: 1; }
-.cell svg { width: 4.1mm; height: 4.1mm; margin-top: .6mm; }
-.ef-sign { flex: none; display: flex; align-items: flex-end; gap: 1.2mm; font-size: 10px; color: #46536D; font-weight: 600; white-space: nowrap; margin-left: 1.4mm; }
-.ef-sign .sig { width: 25mm; height: 4.6mm; border-bottom: 1.4px solid #6B7891; display: inline-block; }
+/* ---------- main / footer ---------- */
+.main { flex: 1; min-height: 0; margin-top: 2.6mm; display: flex; flex-direction: column; }
+.page-footer {
+  height: 11.5mm; margin-top: 2.4mm; flex: none; border-radius: 3.4mm; background: #F5F7FB;
+  border: 1.2px solid #DEE5EF; border-left: 1.7mm solid var(--accent); display: flex; align-items: center;
+  padding: 0 3mm; gap: 3mm;
+}
+.pf-title { flex: none; line-height: 1.2; }
+.pf-title b { display: block; font-size: 10.5px; font-weight: 800; color: #17223B; letter-spacing: .2px; }
+.pf-title span { display: block; font-size: 8.5px; color: #6D7A92; margin-top: .6mm; font-weight: 600; white-space: nowrap; }
+.pf-checks { display: flex; align-items: center; gap: 2.8mm; margin-left: auto; font-size: 9px; color: #46536D; font-weight: 700; white-space: nowrap; }
+.pf-checks span { display: inline-flex; align-items: center; gap: .9mm; }
+.pf-checks i { width: 3.5mm; height: 3.5mm; border: 1.2px solid #A9B6CA; border-radius: .9mm; background: #fff; display: inline-block; flex: none; }
+.pf-sign { flex: none; display: flex; align-items: flex-end; gap: 1.2mm; font-size: 9.5px; color: #46536D; font-weight: 600; white-space: nowrap; }
+.pf-sign .sig { width: 23mm; height: 4.4mm; border-bottom: 1.4px solid #6B7891; display: inline-block; }
 
-/* ---------- day 1 ---------- */
-.d1-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); gap: 2.2mm 2.4mm; }
-.word-card { border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2mm 2.4mm; display: flex; align-items: center; gap: 2.4mm; background: #fff; position: relative; overflow: hidden; min-height: 0; }
-.word-card::after { content: ""; position: absolute; right: -5mm; top: -6mm; width: 17mm; height: 17mm; border-radius: 50%; background: var(--wsoft); opacity: .55; }
-.wc-icon { width: 23.5mm; height: 23.5mm; border-radius: 5mm; background: var(--wsoft); border: 1.3px solid #E7ECF4; display: grid; place-items: center; flex: none; position: relative; z-index: 1; }
-.wc-icon svg { width: 17.5mm; height: 17.5mm; }
-.wc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.3mm; position: relative; z-index: 1; }
-.wc-top { display: flex; align-items: flex-start; gap: 1.4mm; }
-.wc-word { flex: 1; min-width: 0; font: 700 22.5px/1.05 "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: -.25px; color: #17223B; white-space: nowrap; padding-top: .4mm; }
-.read3 { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .8mm; }
+/* ---------- shared exercise layouts ---------- */
+.learn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 2.4mm; }
+.learn-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.learn-card {
+  border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2mm 2.6mm; display: flex; align-items: center; gap: 2.6mm;
+  background: #fff; position: relative; overflow: hidden; min-height: 0;
+}
+.learn-card::after { content: ""; position: absolute; right: -6mm; top: -7mm; width: 19mm; height: 19mm; border-radius: 50%; background: var(--wsoft); opacity: .6; }
+.lc-icon {
+  width: 19mm; height: 19mm; border-radius: 4.4mm; background: var(--wsoft); border: 1.3px solid #E7ECF4;
+  display: grid; place-items: center; flex: none; position: relative; z-index: 1;
+}
+.lc-icon .ico { width: 14mm; height: 14mm; }
+.lc-icon .emoji-ico { font-size: 29px; }
+.lc-icon .mono-ico { font-size: 25px; color: var(--wcolor); }
+.band-preschool .lc-icon { width: 25mm; height: 25mm; border-radius: 5.4mm; }
+.band-preschool .lc-icon .emoji-ico { font-size: 38px; }
+.band-preschool .lc-icon .mono-ico { font-size: 33px; }
+.band-secondary .lc-icon { width: 15mm; height: 15mm; border-radius: 3.6mm; }
+.band-secondary .lc-icon .ico { width: 11mm; height: 11mm; }
+.band-secondary .lc-icon .emoji-ico { font-size: 23px; }
+.band-secondary .lc-icon .mono-ico { font-size: 20px; }
+.lc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.05mm; position: relative; z-index: 1; }
+.lc-top { display: flex; align-items: flex-start; gap: 1.5mm; }
+.lc-word { flex: 1; min-width: 0; font: 700 22px/1.05 "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: -.2px; color: #17223B; white-space: nowrap; padding-top: .3mm; }
+.lc-word.w-md, .trace-word.w-md { font-size: 19px; }
+.lc-word.w-sm, .trace-word.w-sm { font-size: 16px; }
+.lc-word.w-xs, .trace-word.w-xs { font-size: 13px; }
+.band-preschool .lc-word { font-size: 25px; }
+.band-preschool .lc-word.w-md { font-size: 21px; }
+.band-preschool .lc-word.w-sm { font-size: 18px; }
+.band-preschool .lc-word.w-xs { font-size: 15px; }
+.read3 { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: .7mm; }
 .read3 .lbl { font-size: 8px; font-weight: 700; color: #6D7A92; letter-spacing: .3px; line-height: 1; white-space: nowrap; }
 .read3 .dots { display: flex; gap: 1mm; }
-.read3 i { width: 3.5mm; height: 3.5mm; border-radius: 50%; border: 1.3px solid #A9B6CA; display: block; background: #fff; }
-.wc-sub { display: flex; align-items: center; gap: 1.7mm; min-width: 0; }
-.wc-cn { flex: none; font-size: 11.5px; font-weight: 800; color: #fff; background: #17223B; border-radius: 1.8mm; padding: .55mm 1.9mm .65mm; line-height: 1.25; white-space: nowrap; }
-.wc-act { font-size: 10.2px; font-weight: 600; color: #4B5872; white-space: nowrap; line-height: 1.3; }
-.wc-trace { display: flex; align-items: center; gap: 1.6mm; border-top: 1.2px dashed #D8E0EB; padding-top: 1mm; }
-.trace-tag { flex: none; font-size: 8.2px; font-weight: 700; color: #78859B; border: 1px solid #CBD5E3; border-radius: 1.3mm; padding: .3mm 1.2mm .4mm; line-height: 1.2; white-space: nowrap; background: #fff; }
-.trace-word { font: 700 20px/1 "Comic Sans MS", "Trebuchet MS", sans-serif; color: #A9B6C9; letter-spacing: .7px; white-space: nowrap; }
+.read3 i { width: 3.3mm; height: 3.3mm; border-radius: 50%; border: 1.3px solid #A9B6CA; display: block; background: #fff; }
+.lc-chunks { display: flex; align-items: center; flex-wrap: wrap; gap: .5mm; }
+.lc-chunks .chunk { font: 800 9.5px/1.25 "Bahnschrift", "Trebuchet MS", sans-serif; letter-spacing: .6px; color: var(--dark); background: var(--soft); border-radius: 1.2mm; padding: .15mm 1.1mm; }
+.lc-chunks .chunk-dot { font-weight: 800; color: var(--dark); font-size: 9px; }
+.lc-sub { display: flex; align-items: flex-start; gap: 1.5mm; min-width: 0; }
+.lc-cn { flex: none; font-size: 11px; font-weight: 800; color: #fff; background: #17223B; border-radius: 1.7mm; padding: .5mm 1.7mm .6mm; line-height: 1.25; white-space: nowrap; }
+.lc-cue { flex: 1; min-width: 0; font-size: 9.8px; font-weight: 600; color: #4B5872; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lc-trace { display: flex; align-items: center; gap: 1.5mm; border-top: 1.2px dashed #D8E0EB; padding-top: .8mm; min-width: 0; }
+.lc-write { display: flex; align-items: center; gap: 1.5mm; border-top: 1.2px dashed #D8E0EB; padding-top: .8mm; }
+.trace-tag { flex: none; font-size: 8.2px; font-weight: 700; color: #78859B; border: 1px solid #CBD5E3; border-radius: 1.3mm; padding: .25mm 1.1mm .35mm; line-height: 1.2; white-space: nowrap; background: #fff; }
+.trace-word { font: 700 19px/1 "Comic Sans MS", "Trebuchet MS", sans-serif; color: #B3BFD1; letter-spacing: .7px; white-space: nowrap; overflow: hidden; }
+.write-line { flex: 1; border-bottom: 1.4px solid #8A97AD; height: 5.2mm; }
 
-/* ---------- shared bank (day2/day3) ---------- */
-.bank { flex: none; background: var(--soft); border: 1.4px solid var(--soft2); border-radius: 4mm; padding: 1.9mm 3mm 2.1mm; }
-.bank-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.5mm; }
-.bank-title { display: inline-flex; align-items: center; gap: 1.2mm; font-size: 11.5px; font-weight: 800; color: var(--dark); letter-spacing: .3px; white-space: nowrap; }
+.recall-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 2.4mm; }
+.recall-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.recall-item {
+  border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2.1mm 3mm; display: flex; flex-direction: column;
+  background: #fff; position: relative; overflow: hidden; min-height: 0;
+}
+.ri-head { display: flex; align-items: flex-start; gap: 1.8mm; min-width: 0; }
+.ri-no { flex: none; font: 800 9.5px/1.3 "Bahnschrift", "Arial", sans-serif; color: var(--dark); background: var(--soft); border-radius: 1.4mm; padding: .35mm 1.3mm .45mm; }
+.ri-prompt { flex: 1; min-width: 0; }
+.ri-cn { font-size: 15px; font-weight: 800; line-height: 1.25; color: #17223B; display: block; }
+.band-preschool .ri-cn { font-size: 17px; }
+.ri-hint { margin-top: .9mm; font: 700 10px/1.2 "Bahnschrift", "Consolas", monospace; letter-spacing: .6px; color: var(--dark); }
+.ri-hint .pz-gap { width: 3.2mm; height: 2.6mm; border-bottom-width: 1.3px; margin: 0 .45mm; vertical-align: baseline; }
+.ri-check { flex: none; width: 4.8mm; height: 4.8mm; border: 1.3px solid #B8C4D7; border-radius: 1.2mm; background: #fff; }
+.ri-lines { margin-top: auto; display: flex; flex-direction: column; gap: 1mm; padding-top: 1.2mm; }
+.ri-line { height: 8.2mm; border-bottom: 1.3px solid #98A5B9; }
+.dict-item .ri-head { align-items: center; }
+.di-prompt { flex: 1; font-size: 9.2px; color: #8A97AD; font-weight: 700; letter-spacing: .2px; }
+
+.exercise-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bank { flex: none; background: var(--soft); border: 1.4px solid var(--soft2); border-radius: 4mm; padding: 1.8mm 3mm 2mm; }
+.bank-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.4mm; }
+.bank-title { display: inline-flex; align-items: center; gap: 1.2mm; font-size: 11px; font-weight: 800; color: var(--dark); letter-spacing: .3px; white-space: nowrap; }
 .bank-title svg { width: 4mm; height: 4mm; color: var(--accent); }
-.bank-hint { font-size: 9.8px; color: #53617B; font-weight: 600; line-height: 1.35; }
-.bank-chips { display: flex; flex-direction: column; gap: 1.25mm; align-items: stretch; }
-.chip-row { display: flex; align-items: center; gap: 1.5mm; }
-.chip-word { display: inline-flex; align-items: center; gap: 1.2mm; background: #fff; border: 1.25px solid #C9D4E4; border-radius: 2mm; padding: .65mm 2mm .75mm 1.6mm; font: 700 12.5px/1.2 "Trebuchet MS", "Segoe UI", sans-serif; color: #1E2A44; white-space: nowrap; }
+.bank-hint { font-size: 9.5px; color: #53617B; font-weight: 600; line-height: 1.3; }
+.bank-chips { display: flex; flex-wrap: wrap; gap: 1.2mm 1.5mm; }
+.chip-word { display: inline-flex; align-items: center; gap: 1.2mm; background: #fff; border: 1.25px solid #C9D4E4; border-radius: 2mm; padding: .55mm 1.9mm .65mm 1.5mm; font: 700 12px/1.2 "Trebuchet MS", "Segoe UI", sans-serif; color: #1E2A44; white-space: nowrap; }
 .chip-word i { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--wc); flex: none; }
+.exercise-wrap .bank + .recall-grid, .exercise-wrap .bank + .context-list { margin-top: 2.2mm; }
 
-/* ---------- day 2 ---------- */
-.d2-bins { flex: 1; min-height: 0; margin-top: 2.5mm; display: grid; grid-template-columns: 1.38fr 1fr 1fr; gap: 2.5mm; }
-.bin { border: 1.5px solid #DEE5EF; border-radius: 4mm; background: #FBFCFE; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
-.bin-head { flex: none; padding: 1.5mm 2.4mm 1.6mm; display: flex; align-items: center; gap: 1.8mm; background: var(--bin); color: #fff; }
-.bh-ico { width: 7.6mm; height: 7.6mm; border-radius: 2.2mm; background: rgba(255,255,255,.2); display: grid; place-items: center; flex: none; }
-.bh-ico svg { width: 5mm; height: 5mm; }
-.bh-text b { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.15; letter-spacing: .3px; white-space: nowrap; }
-.bh-text span { display: block; font-size: 8.8px; opacity: .9; margin-top: .45mm; font-weight: 600; white-space: nowrap; }
-.bh-count { margin-left: auto; flex: none; font: 800 9.5px "Bahnschrift", "Arial", sans-serif; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.45); border-radius: 1.8mm; padding: .5mm 1.6mm .6mm; white-space: nowrap; }
-.bin-body { flex: 1; min-height: 0; padding: 1.8mm; display: flex; flex-direction: column; gap: 1.6mm; background-image: radial-gradient(#EDF1F7 1.05px, transparent 1.15px); background-size: 5px 5px; }
-.bin-col { display: flex; flex-direction: column; gap: 2.5mm; min-height: 0; }
-.bin-col .bin:first-child { flex: 2; }
-.bin-col .bin:last-child { flex: 3; }
-.slot { flex: 1; min-height: 0; background: #fff; border: 1.2px solid #DFE6F0; border-radius: 3mm; padding: 1.4mm 1.8mm; display: flex; align-items: center; gap: 1.7mm; position: relative; }
-.slot::before { content: ""; position: absolute; left: 0; top: 4.5mm; bottom: 4.5mm; width: 1mm; border-radius: 0 1mm 1mm 0; background: var(--wc); opacity: .55; }
-.slot-icon { width: 10.6mm; height: 10.6mm; border-radius: 3mm; background: var(--wsoft); display: grid; place-items: center; flex: none; }
-.slot-icon svg { width: 8mm; height: 8mm; }
-.slot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1mm; }
-.slot-cn { font-size: 11.5px; font-weight: 800; color: #1E2A44; line-height: 1.15; white-space: nowrap; }
-.write-row { display: flex; align-items: flex-end; gap: 1.2mm; }
-.letter-box { width: 4.7mm; height: 4.9mm; flex: none; border: 1.25px solid #A6B3C7; border-radius: 1.1mm; background: #F6F8FB; display: grid; place-items: center; font: 700 12.5px/1 "Comic Sans MS", "Trebuchet MS", sans-serif; color: #4E5C76; padding-bottom: .3mm; }
-.write-line { flex: 1; height: 4.9mm; border-bottom: 1.6px solid #5B6983; min-width: 10mm; }
-.bin-col .slot { padding: 1.3mm 1.6mm; gap: 1.4mm; }
-.bin-col .slot-icon { width: 9.6mm; height: 9.6mm; border-radius: 2.6mm; }
-.bin-col .slot-icon svg { width: 7.3mm; height: 7.3mm; }
-.bin-col .slot::before { top: 3mm; bottom: 3mm; }
-.d2-quick { flex: none; height: 16mm; margin-top: 2.5mm; border-radius: 3.8mm; background: #17223B; color: #fff; display: flex; align-items: center; padding: 0 3.2mm; gap: 2.6mm; }
-.q-title { flex: none; display: flex; align-items: center; gap: 1.6mm; padding-right: 2.6mm; border-right: 1.2px dashed rgba(255,255,255,.28); height: 10mm; }
-.q-title .qb { width: 7.6mm; height: 7.6mm; border-radius: 2.2mm; background: #FFC83D; color: #17223B; display: grid; place-items: center; flex: none; }
-.q-title .qb svg { width: 5mm; height: 5mm; }
-.q-title b { display: block; font-size: 12px; line-height: 1.15; white-space: nowrap; }
-.q-title span { display: block; font-size: 8.6px; color: #B9C5D9; margin-top: .5mm; font-weight: 600; white-space: nowrap; }
-.q-steps { display: flex; align-items: center; gap: 2.2mm; flex: 1; }
-.q-step { display: flex; align-items: center; gap: 1.2mm; font-size: 10px; line-height: 1.35; color: #EEF3FA; font-weight: 600; white-space: nowrap; }
-.q-step .cb { width: 3.8mm; height: 3.8mm; border: 1.4px solid #FFC83D; border-radius: 1mm; flex: none; background: rgba(255,255,255,.06); }
-.q-step em { font-style: normal; color: #FFC83D; font: 800 10.5px "Bahnschrift", "Arial", sans-serif; margin-right: .2mm; }
+.context-list { flex: 1; min-height: 0; display: grid; grid-auto-rows: 1fr; gap: 2.2mm; }
+.context-item { border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2mm 3mm; display: flex; align-items: center; gap: 2.2mm; background: #fff; min-height: 0; }
+.ci-no { flex: none; font: 800 9.5px/1.3 "Bahnschrift", "Arial", sans-serif; color: var(--dark); background: var(--soft); border-radius: 1.4mm; padding: .35mm 1.3mm .45mm; }
+.ci-icon { width: 11mm; height: 11mm; border-radius: 2.8mm; background: var(--wsoft); display: grid; place-items: center; flex: none; }
+.ci-icon .emoji-ico { font-size: 18px; }
+.ci-icon .ico { width: 8.5mm; height: 8.5mm; }
+.ci-icon .mono-ico { font-size: 15px; color: var(--wcolor); }
+.ci-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.85; font-weight: 600; color: #1E2A44; }
+.blank { display: inline-block; width: 25mm; border-bottom: 1.6px solid #66758E; height: 4.4mm; vertical-align: baseline; margin: 0 1mm; }
+.ci-hint { display: inline-block; font-size: 10px; font-weight: 800; color: var(--dark); background: var(--soft); border-radius: 1.3mm; padding: .15mm 1.1mm; vertical-align: middle; margin-left: .2mm; white-space: nowrap; }
 
-/* ---------- day 3 ---------- */
-.story-list { flex: 1; min-height: 0; margin-top: 2.5mm; display: flex; flex-direction: column; gap: 2.1mm; }
-.story-row { flex: 1; min-height: 0; display: flex; align-items: center; gap: 2.8mm; border: 1.4px solid #E2E8F1; border-radius: 4mm; padding: 1.8mm 3mm 1.8mm 2.4mm; background: #fff; position: relative; overflow: hidden; }
-.story-row::after { content: ""; position: absolute; right: -7mm; top: -8mm; width: 20mm; height: 20mm; border-radius: 50%; background: var(--soft); opacity: .7; }
-.scene-pic { width: 27mm; height: 25mm; flex: none; border-radius: 5mm; background: var(--soft); display: flex; align-items: center; justify-content: center; gap: .8mm; position: relative; z-index: 1; }
-.pic-chip { width: 11.5mm; height: 11.5mm; border-radius: 3.2mm; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(23,34,59,.05); flex: none; }
-.pic-chip .pic-ico { width: 9.8mm; height: 9.8mm; display: block; }
-.scene-no { position: absolute; left: -1.4mm; top: -1.4mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--accent); color: var(--on); border: 2px solid #fff; display: grid; place-items: center; font: 800 11px "Bahnschrift", "Arial", sans-serif; z-index: 2; box-shadow: 0 1px 2px rgba(23,34,59,.2); }
-.story-text { flex: 1; min-width: 0; position: relative; z-index: 1; font: 600 14.3px/1.98 "Trebuchet MS", "Segoe UI", "Microsoft YaHei", sans-serif; color: #24314C; }
-.story-text .en { letter-spacing: -.05px; }
-.blank-unit { white-space: nowrap; }
-.blank { display: inline-block; height: 5.3mm; border-bottom: 1.7px solid #43526D; vertical-align: -1.1mm; margin: 0 .9mm 0 .4mm; }
-.hint { font-family: "Microsoft YaHei", sans-serif; font-size: 10.4px; font-weight: 700; color: #7B879C; white-space: nowrap; }
-.read-strip { flex: none; min-height: 14mm; margin-top: 2.4mm; border-radius: 3.8mm; background: var(--soft); border: 1.35px dashed var(--line); padding: 1.7mm 3mm; display: flex; align-items: center; gap: 2.4mm; }
-.rs-title { flex: none; display: flex; align-items: center; gap: 1.4mm; padding-right: 2.4mm; border-right: 1.3px dashed var(--soft2); height: 8.6mm; }
-.rs-title b { font-size: 11.5px; font-weight: 800; color: var(--dark); display: block; line-height: 1.15; white-space: nowrap; }
-.rs-title span { display: block; font-size: 8.8px; color: #5B6880; margin-top: .5mm; font-weight: 600; white-space: nowrap; }
-.rs-items { display: flex; align-items: center; gap: 2.2mm; flex: 1; }
-.rs-item { display: flex; align-items: center; gap: 1.1mm; font-size: 10px; font-weight: 600; color: #2F3D59; white-space: nowrap; line-height: 1.3; }
-.rs-item .cb { width: 3.7mm; height: 3.7mm; border: 1.4px solid #6A7891; border-radius: 1mm; background: #fff; flex: none; }
-.rs-item em { font-style: normal; color: var(--dark); font: 800 10px "Bahnschrift", "Arial", sans-serif; }
-.rs-extra { flex: none; font-size: 9.2px; font-weight: 600; color: #46546E; background: #fff; border: 1.2px solid #D3DDEA; border-radius: 2mm; padding: 1mm 1.8mm; line-height: 1.4; white-space: nowrap; }
-.rs-extra b { color: var(--dark); }
+.spell-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; gap: 2.4mm; }
+.spell-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.spell-item { border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2.1mm 3mm; display: flex; flex-direction: column; justify-content: space-between; background: #fff; min-height: 0; overflow: hidden; }
+.sp-head { display: flex; align-items: center; gap: 1.6mm; min-width: 0; }
+.si-cn { font-size: 13.5px; font-weight: 800; color: #17223B; line-height: 1.25; min-width: 0; }
+.si-type { margin-left: auto; flex: none; font-size: 8.5px; font-weight: 700; color: var(--dark); background: var(--soft); border: 1px solid var(--soft2); border-radius: 1.4mm; padding: .3mm 1.4mm .4mm; white-space: nowrap; }
+.si-puzzle { margin: 1.5mm 0; font: 700 20px/1.35 "Bahnschrift", "Trebuchet MS", "Consolas", monospace; color: #17223B; letter-spacing: 1px; word-break: break-word; overflow: hidden; }
+.si-answer { display: flex; align-items: center; gap: 1.5mm; font-size: 8.8px; color: #6D7A92; font-weight: 700; white-space: nowrap; }
+.si-answer .line { flex: 1; border-bottom: 1.3px solid #98A5B9; height: 5mm; }
+.pz-gap { display: inline-block; width: 4.6mm; height: 3.6mm; border-bottom: 1.7px solid var(--accent); margin: 0 .65mm; vertical-align: baseline; }
+.pz-char { display: inline-block; margin-right: 1.1mm; }
+.pz-frag { display: inline-block; background: var(--soft); border: 1.2px solid var(--soft2); border-radius: 1.6mm; padding: .25mm 1.7mm .35mm; font-weight: 800; color: #17223B; }
+.pz-sep { color: var(--dark); font-weight: 800; margin: 0 1.2mm; }
 
-/* ---------- day 4 ---------- */
-.d4-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); gap: 2.2mm 2.4mm; }
-.lock-card { border: 1.4px solid #E1E7F0; border-radius: 4mm; padding: 2mm 2.6mm 2mm; display: flex; flex-direction: column; background: #fff; position: relative; overflow: hidden; min-height: 0; }
-.lock-card::after { content: ""; position: absolute; right: -7mm; bottom: -10mm; width: 24mm; height: 24mm; border-radius: 50%; background: var(--wsoft); opacity: .5; }
-.lock-top { display: flex; align-items: center; gap: 1.6mm; flex: none; position: relative; z-index: 1; }
-.lock-ico { width: 6.8mm; height: 6.8mm; border-radius: 2mm; background: var(--wsoft); color: var(--wc); display: grid; place-items: center; flex: none; }
-.lock-ico svg { width: 4.6mm; height: 4.6mm; }
-.lock-no { font: 800 9.5px "Bahnschrift", "Arial", sans-serif; color: #7B889E; letter-spacing: .9px; white-space: nowrap; }
-.lock-type { margin-left: auto; font-size: 8.8px; font-weight: 700; color: #5A6881; background: #F1F5FA; border: 1px solid #DFE6F0; padding: .35mm 1.5mm .45mm; border-radius: 1.5mm; line-height: 1.2; white-space: nowrap; }
-.lock-clue { display: flex; align-items: baseline; gap: 1.6mm; margin-top: .9mm; flex: none; position: relative; z-index: 1; }
-.lock-cn { font-size: 13px; font-weight: 800; color: #1D2942; line-height: 1.2; white-space: nowrap; }
-.lock-tag { font-size: 8.8px; font-weight: 600; color: #7B879C; white-space: nowrap; }
-.puzzle { margin-top: .9mm; flex: none; min-height: 7.2mm; font: 700 18.5px/1.45 "Trebuchet MS", "Segoe UI", sans-serif; color: #17223B; letter-spacing: 1.7px; position: relative; z-index: 1; white-space: nowrap; }
-.puzzle .gap { display: inline-block; width: 3.2mm; height: 4.4mm; border-bottom: 2.1px solid var(--wc); margin: 0 .55mm; vertical-align: -.35mm; letter-spacing: 0; }
-.puzzle .frag { display: inline-block; letter-spacing: .1px; font-size: 13.5px; line-height: 1.2; font-weight: 700; color: #26334D; background: var(--wsoft); border: 1.2px solid #DCE4EF; border-radius: 1.8mm; padding: .75mm 1.8mm .85mm; margin: 0 1mm 0 0; }
-.puzzle .frag-sep { color: #9CA8BA; font-size: 10px; margin-right: .7mm; letter-spacing: 0; }
-.answer-row { margin-top: auto; flex: none; display: flex; align-items: flex-end; gap: 1.6mm; padding-top: 1.1mm; border-top: 1.2px dashed #D8E0EB; position: relative; z-index: 1; }
-.ans-label { flex: none; font-size: 9px; font-weight: 700; color: #6D7A92; line-height: 1.1; padding-bottom: .7mm; white-space: nowrap; letter-spacing: .3px; }
-.ans-line { flex: 1; height: 6.3mm; border-bottom: 1.65px solid #4B5974; }
-.d4-rule { flex: none; min-height: 14mm; margin-top: 2.4mm; border-radius: 3.8mm; background: var(--soft); border: 1.35px dashed var(--line); padding: 1.6mm 3mm; display: flex; align-items: center; gap: 2.6mm; }
-.rule-title { flex: none; display: flex; align-items: center; gap: 1.4mm; padding-right: 2.5mm; border-right: 1.3px dashed var(--soft2); height: 8.8mm; }
-.rule-title .rb { width: 7.6mm; height: 7.6mm; border-radius: 2.2mm; background: var(--accent); color: var(--on); display: grid; place-items: center; flex: none; }
-.rule-title .rb svg { width: 5mm; height: 5mm; }
-.rule-title b { display: block; font-size: 11.5px; font-weight: 800; color: var(--dark); line-height: 1.15; white-space: nowrap; }
-.rule-title span { display: block; font-size: 8.8px; color: #58657D; margin-top: .5mm; font-weight: 600; white-space: nowrap; }
-.rule-text { flex: 1; font-size: 10px; line-height: 1.5; font-weight: 600; color: #2F3D58; }
-.rule-text .row { display: flex; align-items: center; gap: 1.1mm; }
-.rule-text .cb { width: 3.6mm; height: 3.6mm; border: 1.4px solid #6A7891; border-radius: 1mm; background: #fff; flex: none; display: inline-block; }
-.rule-text em { font-style: normal; color: var(--dark); font-weight: 800; }
+/* ---------- victory / error / certificate ---------- */
+.victory-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2.6mm; }
+.error-box { flex: none; border: 1.5px solid #F1CFD5; background: #FFF7F8; border-radius: 4mm; padding: 2mm 2.6mm 2.2mm; }
+.error-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.4mm; flex-wrap: wrap; }
+.error-title { display: inline-flex; align-items: center; gap: 1.3mm; font-size: 12.5px; font-weight: 900; color: #B52B3A; white-space: nowrap; }
+.error-title svg { width: 4.3mm; height: 4.3mm; color: #D23C49; }
+.error-hint { font-size: 9px; color: #7A4A53; font-weight: 600; line-height: 1.3; }
+.error-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
+.error-card { background: #fff; border: 1.2px solid #F0D5DA; border-radius: 2.8mm; padding: 1.2mm 2mm; display: flex; flex-direction: column; gap: .8mm; }
+.error-row { display: flex; align-items: flex-end; gap: 1.2mm; font-size: 8.6px; font-weight: 700; color: #8A4A55; white-space: nowrap; }
+.er-label { flex: none; width: 9mm; }
+.error-row .line { flex: 1; border-bottom: 1.2px solid #C9A5AC; height: 3.7mm; min-width: 10mm; }
+.er-read { flex: none; display: flex; align-items: center; gap: .55mm; font-size: 8px; color: #9A5A64; }
+.er-read i { width: 2.8mm; height: 2.8mm; border: 1px solid #D8AAB3; border-radius: 50%; display: inline-block; background: #fff; }
 
-/* ---------- day 5 ---------- */
-.test-panel { flex: none; border: 1.5px solid #E0E6F0; border-radius: 4mm; padding: 2.2mm 2.8mm 2.6mm; background: #fff; }
-.sec-head { display: flex; align-items: center; gap: 2mm; margin-bottom: 1.8mm; }
-.sec-no { flex: none; display: inline-flex; align-items: center; gap: 1.2mm; background: #17223B; color: #fff; border-radius: 1.8mm; padding: .65mm 2mm .75mm 1.6mm; font-size: 11px; font-weight: 800; white-space: nowrap; line-height: 1.2; }
-.sec-no svg { width: 3.8mm; height: 3.8mm; color: #FFC83D; }
-.sec-title { font-size: 13.5px; font-weight: 900; color: #17223B; white-space: nowrap; line-height: 1.2; }
-.sec-note { font-size: 9.8px; font-weight: 600; color: #596780; line-height: 1.35; }
-.test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.7mm 2.4mm; }
-.test-item { height: 18.6mm; border: 1.25px solid #E1E7F0; border-radius: 3mm; padding: 1.5mm 2.5mm 1.6mm; display: flex; flex-direction: column; justify-content: space-between; background: #FCFDFE; position: relative; }
-.ti-head { display: flex; align-items: center; gap: 1.5mm; }
-.ti-no { font: 800 9.5px "Bahnschrift", "Arial", sans-serif; color: #98A4B8; letter-spacing: .7px; }
-.ti-cn { font-size: 12.5px; font-weight: 800; color: #1E2A44; line-height: 1.2; white-space: nowrap; }
-.ti-check { margin-left: auto; width: 3.8mm; height: 3.8mm; border: 1.3px solid #B6C2D4; border-radius: 1mm; background: #fff; flex: none; }
-.ti-line { height: 7.2mm; border-bottom: 1.65px solid #4A5873; margin: 0 .4mm; }
-.rescue { flex: none; margin-top: 2.3mm; border: 1.45px dashed #E9A0A7; border-radius: 4mm; background: #FFF9F9; padding: 2mm 2.8mm 2.3mm; }
-.rescue .sec-no { background: #D9434F; }
-.rescue .sec-no svg { color: #fff; }
-.rescue-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.2mm; }
-.rescue-box { height: 27mm; border: 1.2px solid #F2D2D5; border-radius: 2.8mm; background: #fff; padding: 1.5mm 2mm 1.4mm; display: flex; flex-direction: column; gap: 1.2mm; }
-.rb-top { display: flex; align-items: flex-end; gap: 1mm; }
-.rb-top span { flex: none; font-size: 9px; font-weight: 700; color: #9A4A52; line-height: 1.1; padding-bottom: .4mm; white-space: nowrap; }
-.rb-top i { flex: 1; height: 4.3mm; border-bottom: 1.35px solid #B97A80; display: block; }
-.rb-line { flex: 1; border-bottom: 1.25px dashed #D9B6BA; min-height: 5.3mm; }
-.rb-read { display: flex; align-items: center; gap: 1mm; font-size: 8.2px; font-weight: 700; color: #9A4A52; line-height: 1; white-space: nowrap; }
-.rb-read i { width: 2.6mm; height: 2.6mm; border-radius: 50%; border: 1.1px solid #C98D93; display: block; }
-.cert { flex: 1; min-height: 0; margin-top: 2.3mm; border-radius: 4mm; border: 2px solid #EAB23A; background: linear-gradient(135deg, #FFFBEF 0%, #FFF4D6 100%); padding: 2.8mm 3.6mm 2.6mm; display: flex; gap: 3mm; position: relative; overflow: hidden; }
-.cert::before { content: ""; position: absolute; right: -14mm; top: -18mm; width: 62mm; height: 62mm; border: 2mm solid rgba(234,178,58,.22); border-radius: 50%; }
-.cert::after { content: ""; position: absolute; left: 52mm; bottom: -24mm; width: 40mm; height: 40mm; border: 1.6mm solid rgba(234,178,58,.16); border-radius: 50%; }
-.cert-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; position: relative; z-index: 1; }
-.cert-kicker { font: 800 8.5px "Bahnschrift", "Arial", sans-serif; letter-spacing: 2px; color: #A46B00; line-height: 1; }
-.cert-title { display: flex; align-items: center; gap: 2.2mm; margin-top: .8mm; }
-.cert-title b { font-size: 21px; font-weight: 900; color: #17223B; letter-spacing: .5px; line-height: 1.1; white-space: nowrap; }
-.cert-title span { font-size: 9.5px; font-weight: 800; color: #7A4E00; background: #FFE7A6; border: 1px solid #EDC45C; border-radius: 1.8mm; padding: .5mm 1.8mm .6mm; white-space: nowrap; }
-.cert-text { font-size: 11px; line-height: 1.65; color: #3D3A2E; font-weight: 600; margin-top: .8mm; }
-.cert-path { display: flex; align-items: center; flex-wrap: nowrap; gap: 1mm; margin-top: 1.8mm; }
-.cert-path span { display: inline-flex; align-items: center; white-space: nowrap; font-size: 9px; font-weight: 800; color: #5C4516; background: rgba(255,255,255,.78); border: 1px solid #E9C96F; border-radius: 1.6mm; padding: .65mm 1.8mm .75mm; line-height: 1.2; }
-.cert-path em { font-style: normal; color: #C18B1B; font: 800 11px "Bahnschrift", "Arial", sans-serif; line-height: 1; }
-.cert-cheer { display: flex; align-items: center; gap: 1.8mm; font-size: 11.5px; font-weight: 700; color: #6B4A0C; line-height: 1.4; margin-top: 1.5mm; }
-.cert-cheer svg { width: 5.2mm; height: 5.2mm; color: #D99A00; flex: none; }
-.cert-cheer b { color: #17223B; font-size: 13px; }
-.name-line { display: inline-block; width: 27mm; height: 4.6mm; border-bottom: 1.5px solid #7A4E00; vertical-align: -1mm; margin: 0 1mm; }
-.cert-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 3mm; margin-top: 1.2mm; }
-.medals { display: flex; align-items: flex-start; gap: 1.8mm; }
-.medal { display: flex; flex-direction: column; align-items: center; gap: .55mm; width: 10.5mm; }
-.medal i { width: 8.4mm; height: 8.4mm; border-radius: 50%; background: #FFD45E; border: 1.5px solid #17223B; display: grid; place-items: center; font: 800 10.5px "Bahnschrift", "Arial", sans-serif; color: #17223B; font-style: normal; box-shadow: 0 1mm 0 #E0A41D; }
-.medal em { font-style: normal; font-size: 8.2px; font-weight: 700; color: #6D5420; line-height: 1.1; white-space: nowrap; }
-.cert-sign { display: flex; flex-direction: column; gap: 1.8mm; align-items: flex-end; }
-.sign-row { display: flex; align-items: flex-end; gap: 1.2mm; font-size: 9.2px; font-weight: 700; color: #5F4A1C; white-space: nowrap; }
-.sign-row i { display: block; width: 25mm; height: 4.2mm; border-bottom: 1.4px solid #8A651E; }
-.sign-row i.short { width: 19mm; }
-.seal { flex: none; width: 31mm; height: 31mm; align-self: center; border-radius: 50%; background: #FFC83D; border: 2px solid #17223B; display: grid; place-items: center; transform: rotate(-7deg); position: relative; z-index: 1; box-shadow: 0 1.5mm 0 rgba(23,34,59,.22); }
-.seal::before { content: ""; position: absolute; inset: 1.5mm; border: 1.1mm dashed rgba(23,34,59,.42); border-radius: 50%; }
-.seal-inner { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.seal-inner svg { width: 5.6mm; height: 5.6mm; color: #17223B; margin-bottom: .6mm; }
-.seal-inner b { font: 900 18px/1 "Bahnschrift", "Arial", sans-serif; color: #17223B; letter-spacing: .2px; }
-.seal-inner span { font-size: 9px; font-weight: 800; color: #17223B; margin-top: 1mm; letter-spacing: .6px; }
-.seal-inner small { font: 700 6.5px "Bahnschrift", "Arial", sans-serif; color: #17223B; margin-top: .8mm; letter-spacing: 1.2px; opacity: .8; }
-
-/* =====================================================================
-   Generic renderer extensions (vocabulary-challenge)
-   ===================================================================== */
-.hero-text h1 { display: flex; align-items: center; gap: 2.2mm; }
-.hero-text h1 .stage-tag {
-  font-family: "Microsoft YaHei", sans-serif; font-size: 9.5px; font-weight: 800;
-  color: var(--dark); background: var(--soft); border: 1px solid var(--soft2);
-  border-radius: 1.8mm; padding: .55mm 1.8mm .7mm; letter-spacing: .3px;
-  white-space: nowrap; flex: none; line-height: 1.2;
+.certificate {
+  flex: 1; min-height: 0; position: relative; overflow: hidden; border-radius: 5mm;
+  border: 1.8px solid #E8B83A; background: linear-gradient(135deg, #FFF9E8, #FFF3D0);
+  padding: 4mm 5mm;
 }
-.wc-act { overflow: hidden; text-overflow: ellipsis; }
-.trace-blank { flex: 1; height: 5.8mm; border-bottom: 1.45px solid #6B7891; display: block; margin-left: .4mm; }
-.emoji-ico { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; line-height: 1; display: inline-block; font-weight: 400; }
-.wc-icon .emoji-ico { font-size: 13.5mm; }
-.slot-icon .emoji-ico { font-size: 6.4mm; }
-.pic-chip .emoji-ico { font-size: 6.5mm; }
-.mono-ico { font: 900 12mm/1 "Bahnschrift", "Arial Black", sans-serif; color: var(--wc); display: inline-block; line-height: 1; letter-spacing: -.5px; }
-.slot-icon .mono-ico { font-size: 5.8mm; }
-.pic-chip .mono-ico { font-size: 5.8mm; color: #17223B; }
-
-/* year-band: upper primary and beyond */
-.page.band-upper .tip { padding: 1.7mm 2.8mm; }
-.page.band-upper .tip .mascot { display: none; }
-.page.band-upper .tip-text { font-size: 10.8px; }
-
-/* generic bonus / filler cards for odd word counts */
-.bonus-card {
-  border: 1.4px dashed var(--soft2); border-radius: 4mm; padding: 2mm 2.4mm;
-  display: flex; align-items: center; gap: 2.4mm; background: var(--soft);
-  position: relative; overflow: hidden; min-height: 0;
+.certificate::after { content: ""; position: absolute; width: 56mm; height: 56mm; border: 2.4mm solid rgba(232,184,58,.22); border-radius: 50%; right: -20mm; bottom: -22mm; }
+.cert-content { height: 100%; display: flex; flex-direction: column; padding-right: 48mm; position: relative; z-index: 1; }
+.cert-kicker { font: 800 8.5px "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.5px; color: #9A6A00; }
+.certificate h2 { font-size: 27px; line-height: 1.15; font-weight: 900; color: #5C3A00; margin-top: 1mm; letter-spacing: .3px; }
+.cert-text { margin-top: 3.2mm; font-size: 12px; line-height: 1.95; color: #4D3818; font-weight: 600; }
+.cert-line { display: inline-block; width: 28mm; border-bottom: 1.5px solid #A77A20; margin: 0 1mm; height: 4mm; vertical-align: baseline; }
+.cert-scores { display: flex; gap: 2.4mm; margin-top: 3.2mm; }
+.score-box { flex: 1; min-width: 0; background: #fff; border: 1.3px solid #F0D694; border-radius: 3mm; padding: 1.5mm 2.4mm; font-size: 9.5px; font-weight: 700; color: #6B4B12; display: flex; align-items: flex-end; gap: 1.3mm; white-space: nowrap; }
+.score-box .line { flex: 1; border-bottom: 1.3px solid #B58B35; height: 4.2mm; min-width: 8mm; }
+.cert-pills { display: flex; gap: 1.2mm; flex-wrap: wrap; margin-top: 2.8mm; }
+.cert-pill { font-size: 9px; font-weight: 800; color: #7A570C; background: rgba(255,255,255,.72); border: 1px solid #EBCB79; border-radius: 4mm; padding: .7mm 2.2mm; white-space: nowrap; }
+.cert-bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 3mm; }
+.cert-motto { font-size: 10px; font-weight: 800; color: #8B6417; line-height: 1.5; }
+.cert-sign { font-size: 9px; line-height: 2; color: #6B4B12; text-align: right; white-space: nowrap; font-weight: 700; }
+.sign-line { display: inline-block; width: 23mm; border-bottom: 1.2px solid #B58B35; height: 3.5mm; }
+.seal {
+  position: absolute; right: 13mm; top: 50%; transform: translateY(-50%) rotate(-7deg);
+  width: 32mm; height: 32mm; border-radius: 50%; border: 1.6mm dashed rgba(154,106,0,.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #9A6A00; background: rgba(255,255,255,.38); z-index: 2;
 }
-.bonus-card .wc-icon { background: #fff; border-color: var(--soft2); color: var(--accent); }
-.bonus-card .wc-icon svg { width: 13mm; height: 13mm; }
-.bonus-kicker { font-size: 11.5px; font-weight: 800; color: var(--dark); letter-spacing: .3px; line-height: 1.2; }
-.bonus-text { font-size: 11px; font-weight: 600; line-height: 1.65; color: #33405B; }
-.test-item.bonus-test { background: var(--soft); border-style: dashed; border-color: var(--soft2); justify-content: center; gap: 1mm; }
-.test-item.bonus-test .bonus-text { font-size: 10.8px; line-height: 1.6; }
+.seal span { font-size: 9px; font-weight: 900; letter-spacing: .6px; }
+.seal b { font: 900 25px/1 "Bahnschrift", "Arial", sans-serif; margin: .6mm 0; }
+.seal small { font: 700 6.5px "Bahnschrift", "Arial", sans-serif; letter-spacing: 1.1px; }
+.finish-card { flex: 1; border: 1.5px solid #E8B83A; border-radius: 4mm; background: #FFF9E8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2mm; text-align: center; }
+.finish-card b { font-size: 20px; color: #5C3A00; }
+.finish-card span { font-size: 11px; color: #7A570C; font-weight: 600; }
 
-/* Day 2: bin layouts for 2 / 4 groups and uncluttered 4-column variant */
-.d2-bins.bins-2 { grid-template-columns: 1fr 1fr; }
-.d2-bins.bins-4 { grid-template-columns: repeat(4, 1fr); gap: 2.1mm; }
-.d2-bins.bins-4 .bin-head { padding: 1.4mm 1.6mm; gap: 1.2mm; }
-.d2-bins.bins-4 .bh-ico { width: 6.2mm; height: 6.2mm; border-radius: 1.8mm; }
-.d2-bins.bins-4 .bh-ico svg { width: 4mm; height: 4mm; }
-.d2-bins.bins-4 .bh-text b { font-size: 11px; letter-spacing: 0; }
-.d2-bins.bins-4 .bh-text span { display: none; }
-.d2-bins.bins-4 .bh-count { padding: .4mm 1.2mm .5mm; font-size: 8.5px; }
-.d2-bins.bins-4 .bin-body { padding: 1.4mm; gap: 1.2mm; }
-.d2-bins.bins-4 .slot { padding: 1.2mm 1.3mm; gap: 1.1mm; }
-.d2-bins.bins-4 .slot-icon { width: 8mm; height: 8mm; border-radius: 2.2mm; }
-.d2-bins.bins-4 .slot-icon svg { width: 6mm; height: 6mm; }
-.d2-bins.bins-4 .slot-icon .emoji-ico { font-size: 5.4mm; }
-.d2-bins.bins-4 .slot-icon .mono-ico { font-size: 4.8mm; }
-.d2-bins.bins-4 .slot-cn { font-size: 10.5px; }
-.d2-bins.bins-4 .letter-box { width: 4.2mm; height: 4.6mm; font-size: 11px; }
-.d2-bins.bins-4 .write-line { height: 4.6mm; }
-.bin-col .bin { min-height: 0; }
+/* ---------- admin pages ---------- */
+.page.admin { --accent: #17223B; --soft: #EEF3FA; --soft2: #D8E2F0; --dark: #1F3558; --line: #9FB1C9; }
+.page.admin::before { background-color: #17223B; background-image: radial-gradient(rgba(255,255,255,.28) 1.1px, transparent 1.25px); background-size: 5.2px 5.2px; }
+.admin-hero { height: 16mm; margin-top: 2.2mm; flex: none; display: flex; align-items: center; gap: 3mm; }
+.ah-icon { width: 11mm; height: 11mm; border-radius: 3mm; background: #17223B; color: #FFC83D; display: grid; place-items: center; flex: none; }
+.ah-icon svg { width: 7mm; height: 7mm; }
+.admin-hero h1 { font-size: 21px; line-height: 1.15; font-weight: 900; color: #17223B; }
+.admin-hero p { margin-top: 1mm; font-size: 10px; color: #56637D; font-weight: 600; line-height: 1.3; }
+.admin .main { margin-top: 2.2mm; }
+.admin-footer { border-left-color: #17223B; }
+.admin-check { color: #6D7A92; font-weight: 600; }
 
-/* Day 3: scene count adjustments */
-.story-list.scenes-4 .story-text { font-size: 14.8px; }
-.story-list.scenes-6 .story-row { padding: 1.2mm 2.6mm 1.2mm 2.2mm; gap: 2.4mm; }
-.story-list.scenes-6 .story-text { font-size: 13.1px; line-height: 1.82; }
-.story-list.scenes-6 .scene-pic { width: 26mm; height: 23mm; }
-.story-list.scenes-6 .pic-chip { width: 10.8mm; height: 10.8mm; border-radius: 3mm; }
-.story-list.scenes-6 .pic-chip .pic-ico { width: 9mm; height: 9mm; }
-.story-list.scenes-6 .scene-pic .emoji-ico { font-size: 6mm; }
+.guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6mm; flex: none; }
+.guide-card { border: 1.4px solid #E1E7F0; border-radius: 3.8mm; padding: 2.8mm 3.2mm; background: #FBFCFE; }
+.guide-card h3 { font-size: 13px; font-weight: 900; color: #17223B; margin-bottom: 1.7mm; }
+.guide-card ol, .guide-card ul { padding-left: 4.8mm; font-size: 11px; line-height: 1.72; color: #33415C; font-weight: 600; }
+.guide-card li { margin-bottom: .9mm; }
+.guide-outline { margin-top: 2.6mm; border: 1.3px solid #E1E7F0; border-radius: 3.6mm; padding: 2.2mm 3mm; background: #fff; flex: none; }
+.guide-outline > b { font-size: 11px; color: #17223B; }
+.outline-chips { display: flex; flex-wrap: wrap; gap: 1.2mm 1.5mm; margin-top: 1.4mm; }
+.outline-chip { display: inline-flex; align-items: center; gap: 1.2mm; font-size: 9.8px; color: #46536D; font-weight: 600; background: #F5F7FB; border: 1px solid #DEE5EF; border-radius: 1.6mm; padding: .6mm 1.6mm; }
+.outline-chip b { font: 800 9.4px "Bahnschrift", "Arial", sans-serif; color: #17223B; }
+.guide-note { margin-top: 2.2mm; border: 1.2px solid #D8E2F0; border-radius: 3mm; padding: 1.8mm 2.6mm; font-size: 10.5px; line-height: 1.55; color: #33415C; background: #F7FAFE; flex: none; }
+.guide-note b { color: #17223B; }
+.print-note { margin-top: 2.2mm; font-size: 10px; line-height: 1.55; color: #6D7A92; font-weight: 600; flex: none; }
 
-/* Day 4: long puzzle variants */
-.puzzle.small { font-size: 16px; letter-spacing: 1.1px; }
-.puzzle.small .gap { width: 2.7mm; height: 4mm; margin: 0 .38mm; }
-.puzzle.tiny { font-size: 14.5px; letter-spacing: .8px; }
-.puzzle.tiny .gap { width: 2.35mm; height: 3.7mm; margin: 0 .28mm; }
-.puzzle.small .frag { font-size: 12.2px; padding: .55mm 1.4mm .65mm; margin-right: .7mm; }
-.puzzle.tiny .frag { font-size: 11.2px; padding: .45mm 1.1mm .55mm; margin-right: .5mm; }
-.puzzle.wrap { white-space: normal; line-height: 1.65; }
-.puzzle.wrap .frag { margin-bottom: .4mm; }
+.table-wrap { flex: 1; min-height: 0; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 10.5px; table-layout: fixed; }
+.data-table th { background: #EEF3FA; color: #33415C; font-weight: 800; text-align: left; padding: 1.5mm 1.6mm; border-bottom: 1.3px solid #D5DEEB; font-size: 9.8px; }
+.data-table td { padding: 1.55mm 1.6mm; border-bottom: 1px solid #E8EDF5; vertical-align: top; line-height: 1.45; color: #33415C; }
+.tbl-no { font: 800 9.5px "Bahnschrift", "Arial", sans-serif; color: #8491A8; }
+.tbl-en { display: block; font: 700 12px/1.25 "Trebuchet MS", "Segoe UI", sans-serif; color: #17223B; word-break: break-word; }
+.tbl-chunks { display: block; margin-top: .5mm; font: 700 9px "Bahnschrift", "Arial", sans-serif; letter-spacing: .5px; color: #6D7A92; }
+.tbl-cn { font-weight: 700; color: #17223B; }
+.tbl-cue { display: block; font-weight: 700; color: #33415C; }
+.tbl-sen { display: block; margin-top: .4mm; font-size: 9.3px; color: #6D7A92; font-weight: 600; }
+.sen-word { color: #1C48AE; font-weight: 800; }
 
-/* sparse lists (5-6 words) */
-.page.n-sparse .d1-grid { gap: 2.8mm 2.6mm; }
-.page.n-sparse .wc-icon { width: 28mm; height: 28mm; border-radius: 5.5mm; }
-.page.n-sparse .wc-icon svg { width: 21mm; height: 21mm; }
-.page.n-sparse .wc-icon .emoji-ico { font-size: 16mm; }
-.page.n-sparse .wc-word { font-size: 26px; }
-.page.n-sparse .wc-cn { font-size: 13px; }
-.page.n-sparse .wc-act { font-size: 11.5px; }
-.page.n-sparse .trace-word { font-size: 23px; }
-.page.n-sparse .read3 i { width: 4.1mm; height: 4.1mm; }
-.page.n-sparse .read3 .lbl { font-size: 9px; }
-.page.n-sparse .wc-body { gap: 1.8mm; }
-.page.n-sparse .slot { padding: 1.8mm 2.2mm; }
-.page.n-sparse .slot-icon { width: 13.5mm; height: 13.5mm; border-radius: 3.6mm; }
-.page.n-sparse .slot-icon svg { width: 10.2mm; height: 10.2mm; }
-.page.n-sparse .slot-icon .emoji-ico { font-size: 8mm; }
-.page.n-sparse .slot-icon .mono-ico { font-size: 7.2mm; }
-.page.n-sparse .slot-cn { font-size: 13px; }
-.page.n-sparse .letter-box { width: 5.6mm; height: 5.8mm; font-size: 14.5px; }
-.page.n-sparse .write-line { height: 5.8mm; }
-.page.n-sparse .lock-card { justify-content: center; gap: 1.8mm; }
-.page.n-sparse .lock-card .answer-row { margin-top: 0; }
-.page.n-sparse .lock-ico { width: 8mm; height: 8mm; border-radius: 2.4mm; }
-.page.n-sparse .lock-ico svg { width: 5.4mm; height: 5.4mm; }
-.page.n-sparse .lock-cn { font-size: 14.5px; }
-.page.n-sparse .puzzle { font-size: 21px; min-height: 8mm; }
-.page.n-sparse .puzzle .frag { font-size: 15px; }
-.page.n-sparse .ans-line { height: 8mm; }
-.page.n-sparse .test-item { height: 23.5mm; }
-.page.n-sparse .rescue-box { height: 33mm; }
+.answer-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; align-items: start; }
+.answer-col { display: flex; flex-direction: column; gap: 2.2mm; }
+.answer-block { border: 1.3px solid #E1E7F0; border-radius: 3mm; padding: 1.6mm 2.4mm; background: #fff; }
+.answer-block h4 { display: flex; justify-content: space-between; align-items: center; font-size: 10.8px; font-weight: 900; color: #17223B; margin-bottom: 1mm; }
+.ab-meta { font-size: 8.8px; color: #8491A8; font-weight: 700; }
+.answer-items { display: grid; grid-template-columns: 1fr 1fr; gap: .55mm 2mm; }
+.ans-item { font: 700 10px/1.45 "Trebuchet MS", "Microsoft YaHei", sans-serif; color: #26334D; word-break: break-word; }
+.ans-item b { font: 800 8.5px "Bahnschrift", "Arial", sans-serif; color: #8C99AF; margin-right: 1.2mm; }
 
-/* dense lists (11-12 words) */
-.page.n-dense .d1-grid { gap: 1.8mm 2.2mm; }
-.page.n-dense .word-card { padding: 1.4mm 2.1mm; gap: 2mm; border-radius: 3.6mm; }
-.page.n-dense .wc-icon { width: 19.5mm; height: 19.5mm; border-radius: 4.2mm; }
-.page.n-dense .wc-icon svg { width: 14.5mm; height: 14.5mm; }
-.page.n-dense .wc-icon .emoji-ico { font-size: 11.5mm; }
-.page.n-dense .wc-body { gap: .85mm; }
-.page.n-dense .wc-word { font-size: 20px; }
-.page.n-dense .wc-cn { font-size: 10.8px; padding: .4mm 1.6mm .5mm; }
-.page.n-dense .wc-act { font-size: 9.6px; }
-.page.n-dense .wc-trace { padding-top: .65mm; }
-.page.n-dense .trace-tag { font-size: 7.6px; padding: .2mm 1mm .3mm; }
-.page.n-dense .trace-word { font-size: 17px; }
-.page.n-dense .read3 i { width: 3.1mm; height: 3.1mm; }
-.page.n-dense .read3 .lbl { font-size: 7.4px; }
-.page.n-dense .bonus-card { padding: 1.4mm 2.1mm; gap: 2mm; }
-.page.n-dense .bonus-text { font-size: 10px; line-height: 1.5; }
-.page.n-dense .bonus-kicker { font-size: 10.5px; }
-
-.page.n-dense .d4-grid { gap: 1.8mm 2.2mm; }
-.page.n-dense .d4-rule { min-height: 12.4mm; margin-top: 2mm; padding: 1.1mm 2.8mm; }
-.page.n-dense .d4-rule .rule-title { height: 8mm; }
-.page.n-dense .lock-card { padding: 1.3mm 2.3mm 1.2mm; border-radius: 3.6mm; }
-.page.n-dense .lock-top { gap: 1.2mm; }
-.page.n-dense .lock-ico { width: 5.8mm; height: 5.8mm; border-radius: 1.7mm; }
-.page.n-dense .lock-ico svg { width: 4mm; height: 4mm; }
-.page.n-dense .lock-no { font-size: 8.6px; letter-spacing: .6px; }
-.page.n-dense .lock-type { font-size: 8.2px; padding: .2mm 1.2mm .3mm; }
-.page.n-dense .lock-clue { margin-top: .45mm; gap: 1.2mm; }
-.page.n-dense .lock-cn { font-size: 12px; }
-.page.n-dense .lock-tag { font-size: 8.2px; }
-.page.n-dense .puzzle { font-size: 16.5px; margin-top: .45mm; min-height: 6mm; line-height: 1.35; }
-.page.n-dense .puzzle .gap { width: 2.65mm; height: 3.8mm; margin: 0 .34mm; }
-.page.n-dense .puzzle .frag { font-size: 12px; padding: .4mm 1.35mm .5mm; margin-right: .6mm; border-radius: 1.5mm; }
-.page.n-dense .answer-row { padding-top: .55mm; gap: 1.2mm; }
-.page.n-dense .ans-label { font-size: 8.2px; padding-bottom: .35mm; }
-.page.n-dense .ans-line { height: 5.1mm; }
-
-.page.n-dense .test-panel { padding: 1.8mm 2.5mm 2.1mm; }
-.page.n-dense .sec-head { margin-bottom: 1.25mm; gap: 1.7mm; }
-.page.n-dense .test-grid { gap: 1.4mm 2.2mm; }
-.page.n-dense .test-item { height: 15.5mm; padding: 1mm 2.2mm 1.1mm; border-radius: 2.7mm; }
-.page.n-dense .ti-line { height: 5.9mm; }
-.page.n-dense .rescue { margin-top: 1.8mm; padding: 1.5mm 2.5mm 1.7mm; }
-.page.n-dense .rescue .sec-head { margin-bottom: 1.1mm; }
-.page.n-dense .rescue-box { height: 22.4mm; padding: 1.1mm 1.8mm 1mm; gap: .8mm; border-radius: 2.5mm; }
-.page.n-dense .rb-top i { height: 3.8mm; }
-.page.n-dense .rb-line { min-height: 4.2mm; }
-.page.n-dense .cert { margin-top: 1.8mm; padding: 2.1mm 3.2mm 2mm; border-radius: 3.6mm; }
-.page.n-dense .cert-kicker { font-size: 8px; }
-.page.n-dense .cert-title b { font-size: 19px; }
-.page.n-dense .cert-text { font-size: 10.4px; margin-top: .4mm; }
-.page.n-dense .cert-path { margin-top: 1mm; }
-.page.n-dense .cert-path span { font-size: 8.3px; padding: .4mm 1.4mm .5mm; }
-.page.n-dense .cert-cheer { font-size: 10.2px; margin-top: .6mm; }
-.page.n-dense .cert-cheer b { font-size: 11.5px; }
-.page.n-dense .seal { width: 26mm; height: 26mm; }
-.page.n-dense .seal-inner svg { width: 4.8mm; height: 4.8mm; }
-.page.n-dense .seal-inner b { font-size: 15.5px; }
-.page.n-dense .seal-inner span { font-size: 8px; }
-.page.n-dense .medal i { width: 7.2mm; height: 7.2mm; font-size: 9.5px; }
-.page.n-dense .medal em { font-size: 7.4px; }
-.page.n-dense .cert-bottom { margin-top: .6mm; }
-.page.n-dense .sign-row { font-size: 8.6px; gap: 1mm; }
-.page.n-dense .sign-row i { height: 3.8mm; width: 23mm; }
-.page.n-dense .sign-row i.short { width: 17mm; }
+/* ---------- band-specific fine tuning ---------- */
+.band-preschool .recall-item, .band-preschool .spell-item { padding: 2.6mm 3.2mm; }
+.band-preschool .ri-cn { font-size: 17px; }
+.band-preschool .si-cn { font-size: 15px; }
+.band-preschool .si-puzzle { font-size: 24px; }
+.band-preschool .ri-line { height: 10mm; }
+.band-preschool .chip-word { font-size: 13px; padding: .7mm 2.1mm; }
+.band-secondary .lc-word { font-size: 20px; }
+.band-secondary .lc-cue { font-size: 9.2px; }
+.band-secondary .ri-cn { font-size: 13.5px; }

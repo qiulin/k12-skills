@@ -1,113 +1,52 @@
 {
-  "stage": "二年级上",
-  "band": "lower",
+  "stage": "小学二年级上",
+  "days": 5,
   "words": [
     {
-      "en": "phone",
-      "cn": "手机",
-      "cue": "放耳边：Hello!",
-      "icon": "i-phone",
-      "puzzle": "first_letter"
+      "en": "apple",
+      "cn": "苹果",
+      "chunks": "ap·ple",
+      "cue": "咬一口：红苹果",
+      "icon": "🍎",
+      "sentence": "I have a red {apple}."
     },
     {
-      "en": "easier",
-      "cn": "更容易的",
-      "cue": "手往下滑：So easy!",
-      "icon": "i-easier",
-      "puzzle": "missing"
+      "en": "banana",
+      "cn": "香蕉",
+      "chunks": "ba·na·na",
+      "cue": "剥开香蕉：Yummy!",
+      "icon": "🍌",
+      "sentence": "The monkey eats a yellow {banana}."
     },
     {
-      "en": "simple",
-      "cn": "简单的",
-      "cue": "打个响指：Simple!",
-      "icon": "i-simple",
-      "puzzle": "scramble"
+      "en": "orange",
+      "cn": "橙子",
+      "chunks": "or·ange",
+      "cue": "闻一闻：酸酸甜甜",
+      "icon": "🍊",
+      "sentence": "This {orange} is sweet."
     },
     {
-      "en": "energy",
-      "cn": "能量",
-      "cue": "给手臂充电：Energy!",
-      "icon": "i-energy",
-      "puzzle": "missing"
+      "en": "grape",
+      "cn": "葡萄",
+      "cue": "摘一颗：圆圆的葡萄",
+      "icon": "🍇",
+      "sentence": "I eat a purple {grape}."
     },
     {
-      "en": "pull or push",
-      "cn": "拉或推",
-      "cue": "先拉一下，再推一下",
-      "icon": "i-pullpush",
-      "puzzle": "first_letter"
+      "en": "pear",
+      "cn": "梨",
+      "cue": "咬一口：甜甜的梨",
+      "icon": "🍐",
+      "sentence": "The {pear} is green."
     },
     {
-      "en": "swing",
-      "cn": "荡秋千",
-      "story_cn": "秋千",
-      "cue": "手臂像秋千荡一荡",
-      "icon": "i-swing",
-      "puzzle": "scramble"
-    },
-    {
-      "en": "make a list",
-      "cn": "列清单",
-      "cue": "左手当板，右手打勾",
-      "icon": "i-list",
-      "puzzle": "fragments"
-    },
-    {
-      "en": "camera",
-      "cn": "相机",
-      "cue": "比个取景框：Click!",
-      "icon": "i-camera",
-      "puzzle": "missing"
-    },
-    {
-      "en": "lift",
-      "cn": "举起",
-      "cue": "双手用力往上举",
-      "icon": "i-lift",
-      "puzzle": "scramble"
-    },
-    {
-      "en": "lay the table",
-      "cn": "摆餐具",
-      "cue": "摆好盘子：Here you are!",
-      "icon": "i-table",
-      "puzzle": "fragments"
+      "en": "peach",
+      "cn": "桃子",
+      "cue": "摸一摸：毛茸茸的桃子",
+      "icon": "🍑",
+      "sentence": "I like this pink {peach}."
     }
   ],
-  "groups": [
-    {
-      "title": "动作发动机",
-      "sub": "做出来的动作",
-      "words": ["pull or push", "swing", "lift", "make a list", "lay the table"]
-    },
-    {
-      "title": "随身装备舱",
-      "sub": "看得见的物品",
-      "words": ["phone", "camera"]
-    },
-    {
-      "title": "能量感觉舱",
-      "sub": "能量 · 描述词",
-      "words": ["energy", "simple", "easier"]
-    }
-  ],
-  "story": [
-    {
-      "text": "It is Sunday. Xiaoyu picks up his {phone} and calls Grandpa. “Let’s {make a list} for the day!”"
-    },
-    {
-      "text": "At the park, they have a cart. Grandpa asks, “{pull or push}?” Xiaoyu says, “Pull!” Then he runs to the {swing}.",
-      "icons": ["pull or push", "swing"]
-    },
-    {
-      "text": "Xiaoyu takes out his {camera}. “Smile! Click!” Taking a photo is {simple}."
-    },
-    {
-      "text": "Back home, the box is heavy. “Let’s {lift} it together!” They have lots of {energy}."
-    },
-    {
-      "text": "Then Xiaoyu helps {lay the table} for dinner. “Your list makes it {easier}!” says Grandpa."
-    }
-  ],
-  "test_order": ["phone", "energy", "camera", "pull or push", "easier", "lay the table", "simple", "lift", "make a list", "swing"]
+  "notes": "孩子读二年级上，喜欢水果主题；建议家长每天陪读 5 分钟再独立默写。"
 }

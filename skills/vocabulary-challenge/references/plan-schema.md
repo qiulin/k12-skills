@@ -1,144 +1,236 @@
 # plan.json 规范
 
-`plan.json` 是唯一需要编写的输入文件；版式、校验、PDF 导出全部由 `scripts/render_workbook.py` 完成。UTF-8 编码，标准 JSON（不要注释、不要尾逗号）。
+`plan.json` 是唯一需要编写的输入文件：描述学生阶段或年龄、单词列表、学习周期天数、以及其他说明/开关。版式、日程、自动分页、校验和 PDF 导出全部由 `scripts/render_workbook.py` 完成。文件使用 UTF-8 编码、标准 JSON（不要注释、不要尾逗号）。由技能编写时建议放在工作区 `work/` 或临时目录，不要写进本技能目录。
 
 ## 最小结构
 
 ```json
 {
-  "stage": "二年级上",
-  "band": "lower",
+  "stage": "小学二年级上",
+  "days": 5,
   "words": [
-    { "en": "phone", "cn": "手机", "cue": "放耳边：Hello!", "icon": "i-phone" }
+    { "en": "apple", "cn": "苹果" },
+    { "en": "banana", "cn": "香蕉" }
   ],
-  "groups": [
-    { "title": "随身装备舱", "sub": "看得见的物品", "words": ["phone"] }
-  ],
-  "story": [
-    { "text": "Xiaoyu picks up his {phone} and calls Grandpa." }
-  ]
+  "notes": "每天约 10 分钟，重点看中文能独立默写。"
 }
 ```
 
-实际 `words` 需要 5–12 个，`groups` 需要 2–4 个且覆盖全部词，`story` 需要 3–6 个场景且覆盖全部词。
+实际使用时建议为每个词补齐 `cue`、`chunks`、`icon`、`sentence`，这样学习卡片和语境填空页才完整；只有 `en` 和 `cn` 也能生成。
 
 ## 顶层字段
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| `stage` | 是 | 学段/年级，如 `二年级上`、`小学五年级上`、`初一上`；显示在每页标题旁和 PDF 标题里，最多 18 字符 |
-| `band` | 否 | `lower`（幼儿/小学 1–2 年级）或 `upper`（小学 3–6 年级/初高中）。省略时由 `stage` 推断：含“幼儿/学前/一年级/二年级/低年级”等判为 `lower`，其余为 `upper` |
-| `words` | 是 | 5–12 个词条对象，顺序即 Day 1 与 Day 4 的顺序 |
-| `groups` | 是 | 2–4 个分类，供 Day 2 归队；每个词必须出现且只出现一次 |
-| `story` | 是 | 3–6 个场景（也接受 `{"scenes":[...]}`），供 Day 3 选词填空 |
-| `test_order` | 否 | Day 5 看中文写英文的顺序；必须恰好包含全部词各一次。省略时按 `stage + words` 生成稳定的打乱顺序 |
+| `stage` | 与 `age` 至少填一个 | 学习阶段/年级，如 `小学四年级上`、`二年级上`、`初一上`。显示在每页标题旁、封面式标题、PDF 文件名和默认文件名中；最多 24 字符。 |
+| `age` | 与 `stage` 至少填一个 | 年龄段/年龄，字符串或数字，如 `5岁`、`9-10岁`、`8`。只给 `age` 且没有 `stage` 时，数字年龄显示为 `9岁`，字符串原样显示（这就是页面上的阶段标签）。 |
+| `band` | 否 | 手动指定学段：`preschool` / `lower` / `upper` / `secondary`。也可用别名 `学前`、`幼儿`、`低年级`、`高年级`、`初高中`、`中学`、`lower-primary`、`upper-primary`。不填时自动推断（见下）。 |
+| `days` | 是 | 学习周期天数，1–30 的整数；接受整数、值为整数的浮点数（如 `5.0`）或纯数字字符串（如 `"5"`），布尔值和空值会报错。 |
+| `words` | 是 | 1–60 个词条对象（见下表）。`en` 不可重复（忽略大小写）。注意：写成裸字符串（如 `"apple"`）会因缺少 `cn` 而报错，请始终写成对象。 |
+| `notes` | 否 | 字符串，≤ 1000 字符，默认空。打印在家长使用指南的“特别说明”里，换行会保留。 |
+| `options` | 否 | 对象，仅允许 `dictation` / `tracing` / `certificate` 三个布尔键，未知键或非布尔值会报错。 |
+
+### 学段（band）推断规则
+
+优先级：`band` 显式覆盖 > `stage` 关键词 > `age` 中的数字平均值 > 兜底 `upper`。
+
+1. `stage` 非空时先按关键词匹配（不区分大小写，按顺序）：
+   - `preschool`：幼儿、学前、幼儿园、托班、小班、中班、大班、preschool、kindergarten
+   - `secondary`：初中、初一/初二/初三、高中、高一/高二/高三、七年级/八年级/九年级（含“年级上/下”写法）、junior、senior、middle school、high school
+   - `lower`：一年级、二年级、低年级、小学 1/2 年级、grade 1/2
+   - `upper`：三年级、四年级、五年级、六年级、中年级、高年级、小学（泛称）、grade 3–6
+2. `stage` 未命中或不填时，提取 `age` 中所有数字求平均：≤ 5.5 → `preschool`；≤ 8 → `lower`；≤ 12.5 → `upper`；> 12.5 → `secondary`。
+3. 有 `stage` 但无法识别、且没有可用的数字年龄时，兜底为 `upper`。建议此时显式写 `band`。
+
+| band | 页面标签 | 标题语气与版式 | 默认描红 | 语境填空配单词银行 |
+|---|---|---|---|---|
+| `preschool` | 幼儿/学前 | 低龄卡通：“能量仔”提示、大图标、最大字号 | 是 | 有（并配图标） |
+| `lower` | 小学低年级 | 低龄卡通：“能量仔”提示、配图标 | 是 | 有（并配图标） |
+| `upper` | 小学中高年级 | 无吉祥物、“今日提示”、无描红 | 否 | 无 |
+| `secondary` | 初高中 | 无吉祥物、“今日提示”、更紧凑以容纳更多词 | 否 | 无 |
+
+### options 开关
+
+| 键 | 默认值 | 效果 |
+|---|---|---|
+| `dictation` | `true` | 是否包含“家长听写”。为 `false` 时：中间轮换主题不再出现“家长听写”，最后一天没有“通关听写”，答案页没有听写词序，家长指南相应说明不含听写。 |
+| `tracing` | 按学段：`preschool`/`lower` 为 `true`，`upper`/`secondary` 为 `false` | 学习卡片是否多一行浅灰描红“描 1 遍”。可显式覆盖。 |
+| `certificate` | `true` | 为 `false` 时，通关时刻页保留错词急救站，但“默写通关证书”换成一张“完成 N 天 · M 个单词的挑战！”完成卡片。 |
 
 ## words[] 字段
 
-| 字段 | 必填 | 说明 |
+| 字段 | 必填 | 约束与说明 |
 |---|---|---|
-| `en` | 是 | 英文单词/词组，保留空格；不含 `{ } < >`；最多 36 字符；不可重复（忽略大小写） |
-| `cn` | 是 | 中文意思，建议 ≤ 8 个汉字，避免括号套括号 |
-| `cue` | 是 | 低年级：动作口令/联想；高年级：搭配用法 + 中文。卡片最多显示 2 行 |
-| `story_cn` | 否 | 仅在故事语境中的中文与 `cn` 不同时填写（如 `swing`：卡片 `荡秋千`，故事 `秋千`） |
-| `icon` | 否 | 内置图标 id、对应英文词键，或单个 emoji；省略时优先匹配内置图标，否则用首字母色块 |
-| `puzzle` | 否 | `first_letter` / `missing` / `scramble` / `fragments`；省略时自动分配 |
+| `en` | 是 | 英文单词或词组。首尾空白与连续空白会归一化；≤ 30 字符；不含 `{ } < >`；忽略大小写不可重复；词组保留空格（如 `wait for`）。 |
+| `cn` | 是 | 中文意思，≤ 30 字符，建议 ≤ 8 个汉字。用户只给英文时由技能按学段补写。多个义项用全角分号，如 `生长；长大`。语境填空会显示 `（cn）` 作为空格后的提示，所以意思要与例句匹配。 |
+| `cue` | 否 | 记法提示，≤ 80 字符；视觉长度超过约 34 个视觉单位（中文/全角算 2、英文/半角算 1）时给 `WARN`（学习卡片只显示 2 行，可能截断）。省略时按学段填默认值：低学段 `跟读 3 遍，记住样子`，其余 `朗读 3 遍，记住拼写`。低学段写动作/画面口令，高学段写搭配/用法 + 中文。 |
+| `chunks` | 否 | 字母块/音节块，字符串（用 `·`、`|` 或 `/` 分隔显示为色块）或字符串数组（自动用 `·` 连接）。≤ 40 字符。例如 `"ap·ple"`、`"sun·light"`、`["care","ful"]`。显示在学习卡片单词下方和单词总表“单词 / 字母块”列。 |
+| `icon` | 否 | 单词配图。可写内置图标 id（如 `i-phone`）、内置图标对应的英文词键（如 `phone`，忽略大小写），或单个 emoji/短字符（≤ 12 字符，如 `🍎`）。不存在的 `i-xxx` 会报错；超过 12 字符的文本会报错。省略或空字符串时：若 `en` 命中内置词键则用内置图标，否则用该词首字母的彩色方块。 |
+| `sentence` | 否 | 例句，≤ 220 字符（> 150 给 `WARN`）。必须且只能包含一个占位符 `{en}`，名字要与 `en` 匹配（不区分大小写），大括号必须成对。用于语境填空（占位符 → 空格 + `（cn）` 提示；低学段还会显示图标）和家长单词总表（占位符 → 加粗的目标词）。**全部词都有 `sentence` 才会生成语境填空页**；只写了一部分会给 `WARN` 并跳过语境填空页。 |
+| `puzzle` | 否 | 强制指定拼写题型：`first_letter` / `missing` / `scramble` / `fragments`（不区分大小写）。通常不写，由脚本自动均衡分配。`scramble` 仅单个 3–8 字母单词可用；`fragments` 仅至少 2 个词的词组可用，违反会报 `PLAN ERROR`。 |
 
 ### 内置图标
 
-- 这些 `en` 自动匹配：`phone`、`easier`、`simple`、`energy`、`pull or push`、`swing`、`make a list`、`camera`、`lift`、`lay the table`。
-- 也可显式写 id：`i-phone`、`i-easier`、`i-simple`、`i-energy`、`i-pullpush`、`i-swing`、`i-list`、`i-camera`、`i-lift`、`i-table`。
-- 其他图标写单个 emoji，例如 `"icon": "🌍"`。
-- 不写或留空：Day 1 用首字母色块，Day 2/3 用首字母小色块。
-- 不要写 `"i-xxx"` 形式的不存在 id，脚本会报错。
+| 自动匹配的 `en`（忽略大小写） | 图标 id |
+|---|---|
+| `phone` | `i-phone` |
+| `easier` | `i-easier` |
+| `simple` | `i-simple` |
+| `energy` | `i-energy` |
+| `pull or push` | `i-pullpush` |
+| `swing` | `i-swing` |
+| `make a list` | `i-list` |
+| `camera` | `i-camera` |
+| `lift` | `i-lift` |
+| `lay the table` | `i-table` |
+
+其他词直接写单个 emoji（如 `"icon": "🌍"`）或不写；自动匹配只对这 10 个词生效，所以其他词想要配图需要写 emoji。
 
 ### puzzle 类型
 
 | 值 | 适用 | 生成效果 |
 |---|---|---|
-| `first_letter` | 单词/词组 | 每个实词只给首字母，其余为空位；`a/an/the/or/and/of/to/in/on/at/for/with` 及 ≤2 字母词整词保留 |
-| `missing` | 单词/词组 | 在第一个 ≥3 字母的词中隐藏一个元音（无元音则隐藏中间字母） |
-| `scramble` | **仅单个单词，≥3 字母** | 把字母打乱后逐个显示 |
-| `fragments` | **仅词组（≥2 个词）** | 把单词顺序打乱，用 `+` 连接显示 |
+| `first_letter` | 单词或词组 | 每个实词只显示首字母，其余为下划线空格；`a/an/the/or/and/of/to/in/on/at/for/with` 及 ≤ 2 字母的短词整词保留，词间用空隔开。 |
+| `missing` | 单词或词组 | 在第一个 ≥ 3 字母的单词里遮住一个字母（优先遮元音，无元音则遮非首字母）。 |
+| `scramble` | 仅单个 3–8 字母单词 | 把字母打乱后逐个显示在色块里，要求孩子重排。 |
+| `fragments` | 仅词组（≥ 2 个词） | 把词组里的各个词打乱，用 `+` 连接显示。 |
 
-不写 `puzzle` 时，脚本会在可用类型中自动均衡分配，避免一半以上的锁都是同一种玩法。手动指定时注意：给词组写 `scramble` 或给单词写 `fragments` 会触发 `PLAN ERROR`。
+不写 `puzzle` 时，脚本按 `PUZZLE_CYCLE = [first_letter, missing, scramble, fragments]` 并结合每个词的可用类型，在一页内尽量均衡分配，无需手写。
 
-## groups[]
+## 自动日程算法
 
-```json
-{
-  "title": "动作发动机",
-  "sub": "做出来的动作",
-  "words": ["pull or push", "swing", "lift", "make a list", "lay the table"],
-  "color": "#D94C1C"
-}
-```
+### 每页容量（BANDS）
 
-- `title` 必填，建议 ≤ 8 个汉字；`sub` 选填，建议 ≤ 12 个汉字；`words` 必填。
-- `color` 选填（`#RRGGBB`）；默认按 橙 / 蓝 / 紫 / 青 分配。
-- 推荐 3 组（脚本把词数最多的一组放左侧大舱，另两组上下叠放）；2 组为左右两栏；4 组为四列。
-- 所有 `words` 的并集必须恰好等于全部词条；拼写需与 `en` 一致（忽略大小写），空白会归一化。
+| band | 学习卡片 `cards` | 默写/听写 `recall` / `dictation` | 词义配对 `match` | 语境填空 `context` | 拼写解码 `spell` |
+|---|---|---|---|---|---|
+| `preschool` | 4 | 4 / 4 | 4 | 4 | 4 |
+| `lower` | 8 | 8 / 8 | 8 | 6 | 8 |
+| `upper` | 10 | 10 / 10 | 10 | 10 | 10 |
+| `secondary` | 12 | 12 / 12 | 12 | 10 | 12 |
 
-## story[]
+**均衡分页 `balanced_chunks(items, cap)`**：页数 `p = ceil(n / cap)`，`base, extra = divmod(n, p)`，前 `extra` 页每页 `base + 1` 项，其余每页 `base` 项。例如上限 10、12 个词 → 2 页，每页 6 个；上限 4、3 个词 → 1 页 3 个。每项活动独立分页，因此**一天可以有多页**；同类默写/听写跨页题号连续（`01…M`）。
 
-```json
-[
-  { "text": "It is Sunday. Xiaoyu picks up his {phone} and calls Grandpa. “Let’s {make a list} for the day!”" },
-  { "text": "At the park, they have a cart. Grandpa asks, “{pull or push}?” Xiaoyu says, “Pull!” Then he runs to the {swing}.",
-    "icons": ["pull or push", "swing"] }
-]
-```
+#### 每项活动的页面内容
 
-- 元素可以是字符串，或 `{"text": "...", "icons": [...]}`；`icons` 最多 2 个，可填该场景相关的 `en`、内置图标 id 或 emoji；省略时自动取场景内前两个不同词条的图标。
-- 场景数 3–6；每个场景必须有 1–3 个占位符 `{en}`；`{` `}` 必须成对且不能有未知名字。
-- 占位符大小写不敏感匹配 `en`，输出使用 `en` 的规范写法。
-- 每个词至少出现一次；重复出现会给 `WARN`；漏掉任何一个词会 `PLAN ERROR`。
-- 中文提示由模板自动加在空格后（默认 `cn`，可被 `story_cn` 覆盖）；不要在 `text` 里手写中文。
-- 长度建议：≤5 个场景时每场 ≤ 220 字符；6 个场景时每场 ≤ 150 字符。超过时会 `WARN`，请精简以免 Day 3 溢出。
-- 文本会做 HTML 转义；可以直接用英文弯引号 `“ ” ’` 和普通标点。
+- **学习卡片**：图标、单词（长词自动缩小字号）、读 3 遍圆点、字母块、中文标签、`cue`、可选描红行（`tracing`）和“写 1 遍”书写线。奇数张时最后一张占满两列。
+- **默写（学完小测 / 每日默写 / 通关默写）**：题号、中文、可选首字母提示（`first_letter` 遮罩）、批改小方框、书写横线。
+- **家长听写 / 通关听写**：题号、“写下听到的单词或词组”指示（不显示中文）、批改小方框、书写横线。孩子听到的英文顺序由家长看答案页朗读。
+- **词义配对**：页首“单词银行”（本页单词打乱成色块 chips）+ 按中文写完整单词的题卡（题目顺序另一次打乱）。
+- **语境填空**：每个词一个例句，`{en}` 变为空格并在后加 `（cn）` 提示；低学段额外配图标与“单词银行”，无提示银行；题目顺序按种子打乱。
+- **拼写解码**：每张题卡显示中文、题型标签、拼写线索（首字母 / 缺字母 / 字母乱队 / 词组碎片）和“完整答案”横线。
+- **通关时刻**：错词急救站（4 张卡片，每张：错词 — 读 3 遍圆圈、订正 1、订正 2、重默；超过 4 个错词写到背面）+ 通关证书（姓名、天数、词数、手写空栏“看中文默写 ___/M”与“家长听写 ___/M”、印章与签字栏）；`certificate:false` 时证书换成完成卡片。
 
-## 布局自适应规则
+### 日程安排（`build_specs`）
 
-| 词数 N | 页面密度 | 说明 |
-|---|---|---|
-| 5–6 | `n-sparse` | 图标/字号放大，卡片更宽松；奇数时自动补提示卡 |
-| 7–10 | `n-normal` | 标准密度（原 10 词版本） |
-| 11–12 | `n-dense` | Day 1/4/5 自动压缩间距与字号；奇数时自动补提示卡 |
+- **Day 1**：学习卡片（按 `cards` 分页）→ 学完小测（`recall_immediate`，带首字母提示）。
+- **若 N = 1**：Day 1 继续 → 通关默写（`recall_final`，无提示）→ 通关听写（`dictation_final`，若 `dictation`）→ 通关时刻（`victory`）。
+- **若 N ≥ 2**：
+  - 中间日 `d = 2 … N-1`，共 `K = N - 2` 天：每天先做每日默写（`recall_daily`），提示规则：`band == preschool` 时始终带首字母提示；`band == lower` 且 `d == 2` 时带提示；其余无提示。之后按天轮换一个主题：
+    - K = 1：`spell`
+    - K = 2：`context`（若没有完整例句则 `match`）、`spell`
+    - K = 3：`match`、`context`（若无完整例句则 `spell`）、`spell`（若无完整例句且开启听写则 `listen`）
+    - K ≥ 4：循环 `match, context, spell, listen`；`context` 在缺少完整例句时回退为 `spell`（若前一天已是 `spell` 则 `match`）；`listen` 在关闭听写时回退为 `spell`（若前一天已是 `spell` 则 `match`）。
+    - 主题 `match` / `context` / `spell` 的页面都按各自容量均衡分页；主题 `listen` 生成“家长听写”页（按 `dictation` 容量分页），并产生对应的听写词序答案卡。
+  - 最后一天 `Day N`：通关默写（无提示）→ 通关听写（若 `dictation`）→ 通关时刻（`victory`）。
+- **确定性打乱**：每种默写/听写每次出现的题序用 `seeded_shuffle(words, f"{seed}:{day}:{meta}")` 生成（种子来自 `sha256(stage|days|逐词小写 en)`，因此相同计划每次结果一致，且保证与原始顺序不同）；配对、语境、拼写页内顺序和拼写题型也由确定性种子或 `sha256(plan_seed:day:en)` 决定。
+- **答案登记**：每次生成默写/听写页时记录一个答案块（`label`、完整打乱后的词序）。答案页按活动顺序列出：`Day 1 · 学完小测`、各中间日 `Day d · 每日默写`（若当天有家长听写，还有 `Day d · 家长听写`）、最后一天 `Day N · 通关默写`、`Day N · 通关听写`。题号 `01…` 与题目页上的题号一一对应。
 
-- Day 1 卡片行数 = `ceil(N/2)`；Day 4 锁数量 = N（奇数补提示卡）；Day 5 测试题数量 = N（奇数补检查口诀卡）。
-- Day 2 的 3 组布局：词数最多的一组在左侧，其余两组在右侧按词数比例分高度。
-- Day 3 场景数 4/5/6 时自动微调正文字号；6 场景时图标与行距收紧。
-- 能量条格数 = N（底部完成 1 词涂 1 格）。
-- 证书印章显示 `N/N`，正文中的词数也随 N 变化。
+### 活动标题（按学段）
+
+| meta | preschool | lower | upper | secondary |
+|---|---|---|---|---|
+| `learn` | 看图记词 | 看图记词 | 词义与搭配 | 词义与用法 |
+| `recall_immediate` | 学完就测 | 学完就测 | 学完就测 | 学完就测 |
+| `recall_daily` | 今日默写 | 今日默写 | 每日默写 | 每日默写 |
+| `recall_final` | 通关默写 | 通关默写 | 通关默写 | 通关默写 |
+| `match` | 词义配对 | 词义配对 | 词义配对 | 词义配对 |
+| `context` | 句子填空 | 语境填空 | 语境填空 | 语境填空 |
+| `spell` | 拼写拼图 | 密码破译 | 拼写解码 | 拼写解码 |
+| `dictation_listen` | 家长听写 | 家长听写 | 家长听写 | 家长听写 |
+| `dictation_final` | 通关听写 | 通关听写 | 通关听写 | 通关听写 |
+| `victory` | 通关时刻 | 通关时刻 | 通关时刻 | 通关时刻 |
+
+### 家长 / 答案页（始终追加在全部日程页之后）
+
+1. **家长使用指南**（1 页）：每天怎么用、批改与错词订正、家长听写怎么读（或关于家长听写的说明）、为什么这样安排；本册安排（日程总览）；特别说明（`notes`，若有）；打印建议。日程总览在天数 ≤ 10 时逐天列出，超过 10 天会压缩为 Day 1 / Day 2–N-1 / Day N 三段。
+2. **单词总表（参考答案）**：按 `balanced_chunks(words, 14)` 分页，每页最多 14 个词。列：序号、单词 + 字母块（`chunks`）、中文、记法提示（`cue`）与例句（`sentence` 中占位符替换为高亮目标词；没有例句显示 `—`）。
+3. **答案序号与听写词序**：每个答案块是一个卡片（标题 + 词数 + 双列 `01 word` 列表）。装填时先按估算高度（`8.5 + 行数 × 4.8 mm`）把答案块依次填入左栏，超过每栏约 224 mm 就新开一栏；每页左右两栏放不下的栏组再分到下一页。听写页请家长按对应卡片从上到下朗读英文（每个词 2 遍）。
+
+### 常见天数示例（开启听写、全部词有 `sentence` 时）
+
+| 天数 | Day 1 | 中间日（每天先“每日默写”） | 最后一天 |
+|---|---|---|---|
+| 1 | 学习卡片 + 学完小测 + 通关默写 + 通关听写 + 通关时刻 | — | 同左（都在 Day 1） |
+| 2 | 学习卡片 + 学完小测 | — | 通关默写 + 通关听写 + 通关时刻 |
+| 3 | 学习卡片 + 学完小测 | Day 2 拼写解码 | 通关默写 + 通关听写 + 通关时刻 |
+| 4 | 学习卡片 + 学完小测 | Day 2 语境填空、Day 3 拼写解码 | 通关默写 + 通关听写 + 通关时刻 |
+| 5 | 学习卡片 + 学完小测 | Day 2 词义配对、Day 3 语境填空、Day 4 拼写解码 | 通关默写 + 通关听写 + 通关时刻 |
+| 6 | 学习卡片 + 学完小测 | Day 2 词义配对、Day 3 语境填空、Day 4 拼写解码、Day 5 家长听写 | 通关默写 + 通关听写 + 通关时刻 |
+
+`options.dictation = false` 时听写页和“通关听写”消失；没有完整例句时语境填空回退；实际结果以脚本输出的 `DAY d:` 行为准。
 
 ## 校验与常见错误
 
+`normalize_plan` 在生成前统一校验，出错时脚本打印 `PLAN ERROR: ...` 并以退出码 2 结束：
+
 | 报错/提示 | 处理 |
 |---|---|
-| `缺少 "stage"` | 补学段，如 `"小学四年级下"` |
-| `一个 5 天周期支持 5–12 个…` | 超过 12 个拆成多轮；少于 5 个补复习词或询问用户 |
-| `单词重复：...` | 去掉重复词条（忽略大小写） |
-| `以下单词还没有分到 groups 里` | 把漏掉的 `en` 加进某个分组 |
-| `...不在 words 列表中` | 检查占位符/分组里的拼写是否与 `en` 完全一致（含空格） |
-| `story 第 k 个场景需要 1–3 个 {单词} 空位` | 调整该场景的 `{en}` 数量；或拆成多个场景 |
-| `以下单词没有出现在 story 里` | 在某个场景里补上 `{en}` |
-| `...不能使用 puzzle="scramble"` | 单词用 `scramble`，词组改用 `fragments` / `first_letter` / `missing` |
-| `WARN: ... 偏长` | 精简 `cue` / `cn` / 故事句，然后重新渲染 |
+| `缺少 "stage" 或 "age"（学习阶段或年龄段，例如 "小学四年级上" / "9-10岁"）` | 补 `stage` 或 `age` |
+| `阶段显示最多 24 个字符` | 缩短 `stage` |
+| `"band" 只能是 preschool / lower / upper / secondary` | 改 `band` 为合法值/别名，或删掉让脚本推断 |
+| `缺少 "days"（学习周期天数，1–30 的整数）` / `"days" 必须是 1–30 的整数` / `"days" 必须在 1–30 之间` | 把 `days` 改成 1–30 的整数；长周期拆成多份计划 |
+| `"words" 必须是至少包含 1 个单词或词组的列表` / `一个计划最多支持 60 个词条` | 检查 `words` 非空且不超 60 项，更多拆成多份 |
+| `words 第 k 项必须是对象或字符串` / `words 第 k 项缺少 en` | 把该项写成 `{"en": "...", "cn": "..."}` |
+| `"xxx" 太长（上限 30 字符）` / `"xxx" 不能包含 { } < > 字符` | 缩短或清理 `en` |
+| `单词重复：xxx（与第 k 项重复，忽略大小写）` | 去重（保留一项） |
+| `"xxx" 缺少 "cn"；若用户只提供了英文列表，请由技能按学生阶段补写简洁中文意思后再生成` | 为每个词补 `cn` |
+| `"xxx" 的中文意思太长（上限 30 字符）` | 精简 `cn` |
+| `"xxx" 的 cue 太长（上限 80 字符）` / `chunks 太长（上限 40 字符）` | 精简对应字段 |
+| `sentence 占位符大括号不成对` / `sentence 必须且只能包含一个占位符 {xxx}` | 让 `sentence` 只含一个与 `en` 匹配的 `{en}`，去掉其他大括号 |
+| `sentence 太长（上限 220 字符）` | 缩短例句（建议 ≤ 150 字符） |
+| `puzzle 只能是 first_letter / missing / scramble / fragments` | 改 `puzzle` 或删掉 |
+| `"xxx" 不能使用 puzzle="scramble"：仅单个 3–8 字母单词可用…` / `不能使用 puzzle="fragments"：仅词组（至少 2 个词）可用…` | 按词形换题型或不写 `puzzle` |
+| `"xxx" 的 icon 使用了不存在的内置图标 id "i-xxx"` | 用上表的内置 id、写对应英文词键、或改成 emoji |
+| `"xxx" 的 icon 应写单个 emoji 或内置图标 id，而不是长文本` | `icon` 写成单个 emoji 或内置 id |
+| `"notes" 必须是字符串` / `"notes" 太长（上限 1000 字符）` | 调整 `notes` |
+| `"options" 必须是对象` / `未知 options 字段：...` / `options.xxx 必须是 true 或 false` | 只保留 `dictation`、`tracing`、`certificate` 并使用布尔值 |
+| `WARN: "xxx" 的 cue 偏长，卡片上可能换行：...` | 建议精简 `cue` 后重跑 |
+| `WARN: "xxx" 的 sentence 偏长，语境填空页可能拥挤：...` | 建议精简 `sentence` |
+| `WARN: 部分词缺少 sentence（...），语境填空页会被跳过` | 给所有词补 `sentence`，或删掉全部 `sentence` |
+
+非 `PlanError` 的失败（找不到浏览器、Chrome 打印失败、PDF 页数或 A4 校验失败等）打印 `ERROR: ...`，退出码 1。
 
 ## 输出与调试
 
 ```bash
 python "<skill_dir>/scripts/render_workbook.py" \
   --plan "<plan.json>" \
-  --out "<workspace>/output/单词能量站_二年级上_10词_5天闯关.pdf"
+  --out "<workspace>/output/单词挑战_<阶段>_<N>词_<D>天默写册.pdf"
 ```
 
-- 默认在同目录生成同名 `.html`，可用浏览器直接打开检查或截图；`--html-only` 只生成 HTML。
-- `--html <path>` 可指定中间 HTML 位置；`--quiet` 不打印 `WARN`。
-- 脚本用 Chrome/Edge 无头模式打印，并校验：PDF 恰好 5 页、页面为 A4（约 210 × 297 mm）。校验不通过会报错而不是交付坏文件。
-- 需要改版式时改 `assets/theme.css`，需要加内置图标时改 `assets/icons.svg` 并同步脚本里的 `BUILTIN_ICONS` / `ICON_IDS`。
+- `--plan`：必填，`plan.json` 路径。
+- `--out`：输出 PDF 路径；省略时输出到**当前工作目录**的 `output/单词挑战_<stage>_<N>词_<D>天默写册.pdf`（`stage` 中的 `\ / : * ? " < > |` 和控制字符会被去掉）。
+- `--html`：中间 HTML 路径，默认与 PDF 同目录同名的 `.html`。
+- `--html-only`：只生成 HTML，不打印 PDF（仍会打印日程摘要与 `TOTAL PAGES: n (html-only)`）。
+- `--quiet`：不打印 `WARN`。
+- 标准输出示例：
+
+  ```text
+  HTML: <workspace>\output\单词挑战_小学四年级上_10词_6天默写册.html
+  STAGE: 小学四年级上 | BAND: upper | DAYS: 6 | WORDS: 10
+  DAY 1: 2 pages (学习卡片, 学完小测)
+  DAY 2: 2 pages (每日默写, 词义配对)
+  ...
+  ADMIN: 3 pages (guide / word table / answer keys)
+  PDF: <workspace>\output\单词挑战_小学四年级上_10词_6天默写册.pdf
+  PAGES: 16 (A4, 210 × 297 mm)
+  SIZE: 1024 KB
+  ```
+
+- 脚本调用本机 Chrome/Edge/Chromium 无头打印（可用 `CHROME_PATH` 或 `BROWSER_PATH` 指定），打印后校验 PDF 实际页数恰好等于排程页数、且页面为 A4（210 × 297 mm，允许约 ±3 mm 误差）；校验失败会报错而不是交付坏文件。
+- 建议用浏览器打开生成的 `.html` 做目检；要调版式改 `assets/theme.css`，要加内置图标改 `assets/icons.svg` 并同步脚本里的 `BUILTIN_ICONS` / `ICON_IDS`，要改各学段容量或分页规则改脚本顶部的 `BANDS` / `balanced_chunks`。
 
 ## 两个完整示例
 
-- `references/example-plan-lower.json`：二年级上 10 词，展示内置图标、自定义 `puzzle`、`story_cn`、5 场景故事、指定 `test_order`。
-- `references/example-plan-upper.json`：小学五年级上 8 词，展示 `upper` 学段、emoji 图标、4 场景故事、自动打乱顺序。
+- `references/example-plan-lower.json`：`stage = 小学二年级上`、`days = 5`、6 个水果词（apple、banana、orange、grape、pear、peach）。展示低学段写法：简短中文、带 `chunks`（部分词）、动作口令式 `cue`、emoji `icon`、每个词短句 `sentence`、`notes` 写家长陪读建议。按 `lower` 容量排程：Day 1 学习卡片（带描红）+ 学完小测；Day 2 今日默写（首字母提示）+ 词义配对；Day 3 今日默写 + 语境填空（带单词银行和图标）；Day 4 今日默写 + 拼写解码；Day 5 通关默写 + 通关听写 + 通关时刻；再加 3 页家长/答案页，共 14 页。
+- `references/example-plan-upper.json`：`stage = 小学四年级上`、`days = 6`、10 个植物主题词（seed、sunlight、plant、grow、water、flower、wait for、careful、week、wonderful）。展示中高年级写法：`chunks` 帮助记拼写（sun·light、wa·ter、flow·er、care·ful、won·der·ful）、`cue` 为英文搭配 + 中文、emoji `icon`、每个词都有语境自然的 `sentence`（含词组占位符 `{wait for}`）、`notes` 写时长与默写目标。按 `upper` 容量排程：Day 1 学习卡片 + 学完小测；Day 2 每日默写 + 词义配对；Day 3 每日默写 + 语境填空；Day 4 每日默写 + 拼写解码；Day 5 每日默写 + 家长听写；Day 6 通关默写 + 通关听写 + 错词急救/证书；再加 3 页家长/答案页，共 16 页。
